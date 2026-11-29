@@ -1,7 +1,6 @@
 {
     "routes": [
-        { "route": "/edge-box", "rewrite": "/Edge-Box.html" },
-        { "route": "/edge-box/", "rewrite": "/Edge-Box.html" }
+        { "route": "/edge-box", "rewrite": "/Edge-Box.html" }
     ],
     "navigationFallback": {
         "rewrite": "/index.html"
