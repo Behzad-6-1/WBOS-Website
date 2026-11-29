@@ -3,9 +3,38 @@
 	<head>
 		<title>Edge-Box | WBOS&trade;</title>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
 		<link rel="stylesheet" href="assets/css/main.css" />
 		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+		<style>
+			/* Edge-Box QR lookup - reached only from the QR plate on the cabinet (not linked from the site). */
+			/* The site template is light here but colours labels / bold text white (made for its dark sections),
+			   so this page sets its own dark text on light cards. */
+			.eb { max-width: 760px; margin: 0 auto; color: #1f2937; }
+			.eb strong, .eb label, .eb h3 { color: #111827; }
+			.eb-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5em; margin-bottom: 1.5em; text-align: left; }
+			.eb-card h3 { margin-bottom: 0.6em; }
+			.eb label { margin: 0.8em 0 0.3em 0; font-weight: 600; }
+			.eb input[type=text], .eb input[type=email] { font-size: 1.05em; }
+			.eb .eb-code { letter-spacing: 0.35em; text-align: center; font-size: 1.5em; font-weight: bold; }
+			.eb .eb-row { display: flex; flex-wrap: wrap; gap: 0.8em; align-items: center; margin-top: 1.2em; }
+			.eb .eb-msg { padding: 0.8em 1em; border-radius: 6px; margin: 1em 0 0 0; }
+			.eb .eb-ok { background: #ecfdf5; border: 1px solid #86efac; color: #14532d; }
+			.eb .eb-err { background: #fef2f2; border: 1px solid #fca5a5; color: #7f1d1d; }
+			.eb .eb-muted { color: #64748b; font-size: 0.9em; }
+			.eb .eb-hidden { display: none !important; }
+			.eb .eb-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5em; }
+			.eb .eb-boxno { font-size: 1.8em; font-weight: bold; letter-spacing: 0.05em; }
+			.eb .eb-badge { display: inline-block; padding: 0.1em 0.7em; border-radius: 1em; font-size: 0.8em; border: 1px solid #94a3b8; color: #334155; background: #fff; }
+			.eb .eb-part { display: grid; grid-template-columns: 1fr auto; gap: 0.2em 1em; padding: 0.8em 0; border-top: 1px solid #e2e8f0; }
+			.eb .eb-part:first-child { border-top: 0; }
+			.eb .eb-serial { font-family: Consolas, monospace; font-size: 1.05em; text-align: right; }
+			.eb .eb-doc { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6em; padding: 0.7em 0; border-top: 1px solid #e2e8f0; }
+			.eb .eb-doc:first-child { border-top: 0; }
+			.eb ul.actions { margin: 0; }
+			@media (max-width: 480px) { .eb-card { padding: 1em; } .eb .eb-part { grid-template-columns: 1fr; } .eb .eb-serial { text-align: left; } }
+		</style>
 	</head>
 	<body class="is-preload">
 		<div id="page-wrapper">
@@ -14,8 +43,7 @@
 			<header id="header">
 				<h1 id="logo">
 					<a href="index.html">
-						<img src="images/logixis.png"
-							 alt="WBOS by Logixis"
+						<img src="images/logixis.png" alt="WBOS by Logixis"
 							 style="max-width: 90px; width: 100%; height: auto; display: block; margin: 0 auto;" />
 					</a>
 				</h1>
@@ -27,46 +55,244 @@
 			</header>
 
 			<!-- Main -->
-				<div id="main" class="wrapper style1">
-					<div class="container">
-						<header class="major">
-							<h2>Edge-Box</h2>
-							<p>Details about Edge-Box are coming soon.</p>
-						</header>
+			<div id="main" class="wrapper style1">
+				<div class="container eb">
+					<header class="major">
+						<h2>Edge-Box</h2>
+						<p>Find what is inside a WBOS control cabinet and its documents.</p>
+					</header>
 
-						<!-- Content -->
-						<section id="content">
-							<p>
-								This page is a placeholder for the Edge-Box product. Content will be added here shortly.
-							</p>
+					<!-- Step 1: box number + email -->
+					<section id="step1" class="eb-card">
+						<h3>1. Your box and email</h3>
+						<p class="eb-muted">The box number is on the stainless steel plate next to the QR code (e.g. <strong>WBE000123</strong>).
+							We'll email you a 6-digit code.</p>
+						<form id="form1" autocomplete="on">
+							<label for="box">Box number</label>
+							<input type="text" id="box" name="box" placeholder="WBE000123" autocapitalize="characters" autocomplete="off" required />
+							<label for="email">Your email</label>
+							<input type="email" id="email" name="email" placeholder="name@company.com.au" autocomplete="email" required />
+							<div class="eb-row">
+								<ul class="actions"><li><button type="submit" id="send" class="button primary">Send code</button></li></ul>
+							</div>
+						</form>
+						<div id="msg1" class="eb-msg eb-hidden"></div>
+					</section>
 
-							<ul class="actions">
-								<li><a href="index.html" class="button">Back to WBOS Home</a></li>
-							</ul>
+					<!-- Step 2: code -->
+					<section id="step2" class="eb-card eb-hidden">
+						<h3>2. Enter the code</h3>
+						<p id="sentText" class="eb-muted"></p>
+						<form id="form2">
+							<label for="code">6-digit code</label>
+							<input type="text" id="code" class="eb-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required />
+							<div class="eb-row">
+								<ul class="actions">
+									<li><button type="submit" id="verify" class="button primary">Show the box</button></li>
+									<li><button type="button" id="back" class="button">Start again</button></li>
+								</ul>
+							</div>
+						</form>
+						<div id="msg2" class="eb-msg eb-hidden"></div>
+					</section>
 
-						</section>
+					<!-- Step 3: the box -->
+					<section id="step3" class="eb-hidden">
+						<div class="eb-card">
+							<div class="eb-head">
+								<span class="eb-boxno" id="bNumber"></span>
+								<span class="eb-badge" id="bStatus"></span>
+							</div>
+							<p id="bWhere" class="eb-muted" style="margin:0.4em 0 0 0"></p>
+						</div>
 
-					</div>
+						<div class="eb-card">
+							<h3>Serial-numbered parts</h3>
+							<div id="bParts"></div>
+						</div>
+
+						<div class="eb-card">
+							<h3>Documents</h3>
+							<div id="bDocs"></div>
+							<div id="msg3" class="eb-msg eb-hidden"></div>
+						</div>
+
+						<div class="eb-card">
+							<h3>Another box</h3>
+							<p class="eb-muted">You stay signed in for 30 minutes. <span id="viewer"></span></p>
+							<form id="form3">
+								<input type="text" id="box2" placeholder="WBE000124" autocapitalize="characters" autocomplete="off" required />
+								<div class="eb-row">
+									<ul class="actions">
+										<li><button type="submit" class="button primary">Show this box</button></li>
+										<li><button type="button" id="signout" class="button">Sign out</button></li>
+									</ul>
+								</div>
+							</form>
+							<div id="msg4" class="eb-msg eb-hidden"></div>
+						</div>
+					</section>
+
+					<p class="eb-muted" style="text-align:center">Need help? <a href="ContactUs.html">Contact Logixis</a></p>
 				</div>
+			</div>
 
 			<!-- Footer -->
-				<footer id="footer">
-					<ul class="copyright">
-						<li>&copy; 2025 Logixis. All rights reserved</li>
-					</ul>
-				</footer>
+			<footer id="footer">
+				<ul class="copyright">
+					<li>&copy; 2026 Logixis. All rights reserved</li>
+				</ul>
+			</footer>
 
 		</div>
 
 		<!-- Scripts -->
-			<script src="assets/js/jquery.min.js"></script>
-			<script src="assets/js/jquery.scrolly.min.js"></script>
-			<script src="assets/js/jquery.dropotron.min.js"></script>
-			<script src="assets/js/jquery.scrollex.min.js"></script>
-			<script src="assets/js/browser.min.js"></script>
-			<script src="assets/js/breakpoints.min.js"></script>
-			<script src="assets/js/util.js"></script>
-			<script src="assets/js/main.js"></script>
+		<script src="assets/js/jquery.min.js"></script>
+		<script src="assets/js/jquery.scrolly.min.js"></script>
+		<script src="assets/js/jquery.dropotron.min.js"></script>
+		<script src="assets/js/jquery.scrollex.min.js"></script>
+		<script src="assets/js/browser.min.js"></script>
+		<script src="assets/js/breakpoints.min.js"></script>
+		<script src="assets/js/util.js"></script>
+		<script src="assets/js/main.js"></script>
 
+		<script>
+		(function () {
+			// Talks only to this website's own /api/edgebox/* (same address). Nothing is stored except the
+			// 30-minute sign-in token, kept in this browser tab only (sessionStorage).
+			var $ = function (id) { return document.getElementById(id); };
+			var state = { box: null, email: null };
+			var TOKEN_KEY = 'edgebox-token';
+
+			function show(id, on) { $(id).classList.toggle('eb-hidden', !on); }
+			function msg(id, text, isError) {
+				var el = $(id);
+				if (!text) { el.classList.add('eb-hidden'); return; }
+				el.textContent = text;
+				el.className = 'eb-msg ' + (isError ? 'eb-err' : 'eb-ok');
+			}
+			function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+			function normBox(s) {
+				s = String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+				if (s.indexOf('WBE') === 0) s = s.slice(3);
+				return /^\d{1,6}$/.test(s) ? 'WBE' + ('000000' + s).slice(-6) : null;
+			}
+			function size(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+			var typeNames = { WiringDrawing: 'Wiring drawing', Manual: 'Manual', Datasheet: 'Datasheet', TestSheet: 'Test sheet', Photo: 'Photo', Other: 'Document' };
+
+			async function post(path, body) {
+				var r = await fetch('/api/edgebox/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+				var data = {};
+				try { data = await r.json(); } catch (e) { }
+				if (!r.ok) { var err = new Error(data.error || 'Something went wrong. Please try again.'); err.signedOut = !!data.signedOut; throw err; }
+				return data;
+			}
+			function busy(btn, on, text) { btn.disabled = on; if (text) btn.textContent = text; }
+
+			function token() {
+				try { var t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); return t && t.until > Date.now() ? t.value : null; } catch (e) { return null; }
+			}
+			function saveToken(v, minutes) { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ value: v, until: Date.now() + (minutes - 1) * 60000 })); }
+			function signOut() { sessionStorage.removeItem(TOKEN_KEY); show('step3', false); show('step2', false); show('step1', true); msg('msg1', ''); $('code').value = ''; }
+
+			// ---- Step 1
+			$('form1').addEventListener('submit', async function (e) {
+				e.preventDefault();
+				var box = normBox($('box').value);
+				if (!box) { msg('msg1', 'Enter the box number from the plate, e.g. WBE000123.', true); return; }
+				state.box = box; state.email = $('email').value.trim();
+				$('box').value = box;
+				busy($('send'), true, 'Sending…'); msg('msg1', '');
+				try {
+					var r = await post('request-code', { box: box, email: state.email });
+					$('sentText').textContent = r.message + ' Check your inbox (and junk folder) for ' + state.email + '.';
+					show('step1', false); show('step2', true); msg('msg2', '');
+					$('code').value = ''; $('code').focus();
+				} catch (err) { msg('msg1', err.message, true); }
+				finally { busy($('send'), false, 'Send code'); }
+			});
+
+			// ---- Step 2
+			$('form2').addEventListener('submit', async function (e) {
+				e.preventDefault();
+				busy($('verify'), true, 'Checking…'); msg('msg2', '');
+				try {
+					var r = await post('verify-code', { box: state.box, email: state.email, code: $('code').value });
+					saveToken(r.token, r.minutes || 30);
+					await openBox(state.box, 'msg2');
+				} catch (err) { msg('msg2', err.message, true); }
+				finally { busy($('verify'), false, 'Show the box'); }
+			});
+			$('back').addEventListener('click', function () { show('step2', false); show('step1', true); });
+
+			// ---- Step 3
+			async function openBox(box, msgId) {
+				var t = token();
+				if (!t) { signOut(); msg('msg1', 'Your sign-in has expired. Request a new code.', true); return; }
+				try {
+					var d = await post('box', { token: t, box: box });
+					state.box = d.box;
+					$('bNumber').textContent = d.box;
+					$('bStatus').textContent = d.status || '';
+					$('bWhere').textContent = [d.organisation, d.site].filter(Boolean).join(' · ') || 'Not assigned to a site yet';
+					$('viewer').textContent = d.viewer && d.viewer.name ? 'Signed in as ' + d.viewer.name + '.' : '';
+
+					$('bParts').innerHTML = d.parts.length
+						? d.parts.map(function (p) {
+							return '<div class="eb-part"><div><strong>' + esc(p.code) + '</strong> - ' + esc(p.name) +
+								'<div class="eb-muted">' + esc([p.make, p.model].filter(Boolean).join(' ')) + '</div></div>' +
+								'<div class="eb-serial">S/N ' + esc(p.serial) + '</div></div>';
+						}).join('')
+						: '<p class="eb-muted">No serial-numbered parts recorded for this box.</p>';
+
+					$('bDocs').innerHTML = d.documents.length
+						? d.documents.map(function (x) {
+							return '<div class="eb-doc"><div><strong>' + esc(x.title) + '</strong>' + (x.revision ? ' <span class="eb-badge">rev ' + esc(x.revision) + '</span>' : '') +
+								'<div class="eb-muted">' + esc(typeNames[x.type] || 'Document') + ' · ' + esc(x.fileName) + ' · ' + size(x.size) + '</div></div>' +
+								'<button type="button" class="button small" data-doc="' + x.id + '" data-name="' + esc(x.fileName) + '">Download</button></div>';
+						}).join('')
+						: '<p class="eb-muted">No documents for this box yet.</p>';
+
+					show('step1', false); show('step2', false); show('step3', true); msg('msg3', ''); msg('msg4', '');
+					window.scrollTo(0, 0);
+				} catch (err) {
+					if (err.signedOut) { signOut(); msg('msg1', err.message, true); return; }
+					msg(msgId, err.message, true);
+				}
+			}
+
+			$('bDocs').addEventListener('click', async function (e) {
+				var btn = e.target.closest('button[data-doc]');
+				if (!btn) return;
+				var t = token();
+				if (!t) { signOut(); msg('msg1', 'Your sign-in has expired. Request a new code.', true); return; }
+				busy(btn, true, 'Downloading…'); msg('msg3', '');
+				try {
+					var r = await fetch('/api/edgebox/document', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ token: t, box: state.box, id: Number(btn.getAttribute('data-doc')) }) });
+					if (!r.ok) { var j = {}; try { j = await r.json(); } catch (x) { } throw new Error(j.error || 'Download failed.'); }
+					var blob = await r.blob();
+					var url = URL.createObjectURL(blob);
+					var a = document.createElement('a'); a.href = url; a.download = btn.getAttribute('data-name') || 'document';
+					document.body.appendChild(a); a.click(); document.body.removeChild(a);
+					setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+				} catch (err) { msg('msg3', err.message, true); }
+				finally { busy(btn, false, 'Download'); }
+			});
+
+			$('form3').addEventListener('submit', async function (e) {
+				e.preventDefault();
+				var box = normBox($('box2').value);
+				if (!box) { msg('msg4', 'Enter a box number, e.g. WBE000124.', true); return; }
+				await openBox(box, 'msg4');
+				$('box2').value = '';
+			});
+			$('signout').addEventListener('click', signOut);
+
+			// Box number in the address (optional): /edge-box?box=WBE000123
+			var q = new URLSearchParams(location.search).get('box');
+			if (q && normBox(q)) $('box').value = normBox(q);
+		})();
+		</script>
 	</body>
 </html>

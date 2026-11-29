@@ -1,0 +1,8 @@
+# Visual Studio's own cache / settings for this folder - never commit
+.vs/
+# Node packages are installed by Azure when the site is published - never commit them
+node_modules/
+# Local Azure Functions settings (may hold passwords)
+api/local.settings.json
+# Local Edge-Box test harness (talks to the local MySQL test copy)
+api/test/
