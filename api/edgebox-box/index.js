@@ -41,6 +41,9 @@ module.exports = async function (context, req) {
                  ORDER BY d.Doc_Type, d.Title`, [boxRow.ID_Key])
         ]);
 
+        // Notes: technicians, distributors and sales reps only - never sent to customers.
+        const notes = eb.canUseNotes(who) ? await eb.listNotes(boxRow.ID_Key) : null;
+
         await eb.log({ box, email: me.email, type: who.type, personId: who.id, name: who.name, orgId: boxRow.Organisation_ID_Key, event: 'Viewed', ip, ua });
 
         return eb.reply(context, 200, {
@@ -50,7 +53,9 @@ module.exports = async function (context, req) {
             site: siteRows[0] ? siteRows[0].Site_Name : null,
             viewer: { name: who.name, type: who.type },
             parts: parts.map(p => ({ code: p.Stock_Code, name: p.Name, make: p.Make, model: p.Model, serial: p.Serial_Number })),
-            documents: docs.map(d => ({ id: d.ID_Key, title: d.Title, type: d.Doc_Type, revision: d.Revision, fileName: d.File_Name, size: Number(d.Size_Bytes) }))
+            documents: docs.map(d => ({ id: d.ID_Key, title: d.Title, type: d.Doc_Type, revision: d.Revision, fileName: d.File_Name, size: Number(d.Size_Bytes) })),
+            canNote: notes !== null,
+            notes: notes || []
         });
     } catch (err) {
         context.log.error('edgebox box failed', err && err.message);

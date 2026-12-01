@@ -142,9 +142,9 @@ const fullName = r => [r.Name, r.Surname].filter(Boolean).join(' ').trim() || nu
  */
 async function findAccess(email, box) {
     const tech = await query(
-        `SELECT ID_Key, Name, Surname FROM site_technician_table
+        `SELECT ID_Key, Technician_ID, Name, Surname FROM site_technician_table
          WHERE LOWER(TRIM(Email)) = ? AND Active = 1 AND Deleted = 0 LIMIT 1`, [email]);
-    if (tech[0]) return { type: 'Technician', id: tech[0].ID_Key, name: fullName(tech[0]) };
+    if (tech[0]) return { type: 'Technician', id: tech[0].ID_Key, number: tech[0].Technician_ID, name: fullName(tech[0]) };
 
     const orgId = box && box.Organisation_ID_Key;
     if (!orgId) return null; // box still in the workshop: technicians only
@@ -175,6 +175,31 @@ async function findAccess(email, box) {
     return null;
 }
 
+// ---------------------------------------------------------------- notes
+// Technicians, distributors and sales reps may read and add notes. Customers (OrgUser) never see them.
+// (Master / Edge-Box builder accounts add and read notes in Master User.)
+
+const NOTE_TYPES = ['Technician', 'Distributor', 'SalesRep'];
+const canUseNotes = who => !!who && NOTE_TYPES.includes(who.type);
+
+async function listNotes(boxId) {
+    const rows = await query(
+        `SELECT ID_Key, Author_Type, Author_Number, Author_Name, Source, Note, Created_UTC
+         FROM edgebox_note_table WHERE Box_ID_Key = ? ORDER BY ID_Key DESC LIMIT 200`, [boxId]);
+    return rows.map(n => ({
+        id: Number(n.ID_Key), type: n.Author_Type, number: n.Author_Number != null ? Number(n.Author_Number) : null,
+        name: n.Author_Name, source: n.Source, note: n.Note,
+        at: utcIso(n.Created_UTC)
+    }));
+}
+
+/** DATETIME stored as UTC -> ISO string (mysql2 gives a Date with timezone 'Z'; plain text 'yyyy-mm-dd hh:mm:ss' also accepted). */
+function utcIso(v) {
+    if (v instanceof Date) return v.toISOString();
+    const s = String(v).trim().replace(' ', 'T');
+    return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z').toISOString();
+}
+
 // ---------------------------------------------------------------- email
 
 async function sendCodeEmail(to, box, code) {
@@ -203,5 +228,5 @@ async function sendCodeEmail(to, box, code) {
 module.exports = {
     CODE_MINUTES, CODE_TRIES, CODES_PER_EMAIL, GENERIC_SENT, NOT_AUTHORISED,
     setQuery, query, normaliseBox, normaliseEmail, clientIp, hashCode, signToken, readToken, reply, log,
-    tooManyFromIp, findBox, findAccess, sendCodeEmail, sendMailImpl: null
+    tooManyFromIp, findBox, findAccess, canUseNotes, listNotes, sendCodeEmail, sendMailImpl: null
 };

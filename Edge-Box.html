@@ -33,6 +33,10 @@
 			.eb .eb-doc { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6em; padding: 0.7em 0; border-top: 1px solid #e2e8f0; }
 			.eb .eb-doc:first-child { border-top: 0; }
 			.eb ul.actions { margin: 0; }
+			.eb textarea { width: 100%; font-size: 1em; }
+			.eb .eb-note { padding: 0.8em 0; border-top: 1px solid #e2e8f0; }
+			.eb .eb-note:first-child { border-top: 0; }
+			.eb .eb-note-text { white-space: pre-wrap; margin: 0.2em 0 0 0; }
 			@media (max-width: 480px) { .eb-card { padding: 1em; } .eb .eb-part { grid-template-columns: 1fr; } .eb .eb-serial { text-align: left; } }
 		</style>
 	</head>
@@ -115,6 +119,21 @@
 							<h3>Documents</h3>
 							<div id="bDocs"></div>
 							<div id="msg3" class="eb-msg eb-hidden"></div>
+						</div>
+
+						<!-- Notes: technicians, distributors and sales reps only (never shown to customers) -->
+						<div class="eb-card eb-hidden" id="notesCard">
+							<h3>Notes</h3>
+							<p class="eb-muted">Service notes for this box. Each note is saved with the date, time and your name, and can't be changed afterwards.</p>
+							<form id="formNote">
+								<label for="noteText">Add a note</label>
+								<textarea id="noteText" rows="3" maxlength="2000" placeholder="e.g. Replaced ADAM module, recalibrated, all IO tested OK"></textarea>
+								<div class="eb-row">
+									<ul class="actions"><li><button type="submit" id="addNote" class="button primary small">Save note</button></li></ul>
+								</div>
+							</form>
+							<div id="msg5" class="eb-msg eb-hidden"></div>
+							<div id="bNotes" style="margin-top:1em"></div>
 						</div>
 
 						<div class="eb-card">
@@ -253,6 +272,10 @@
 						}).join('')
 						: '<p class="eb-muted">No documents for this box yet.</p>';
 
+					// Notes card only when the server says this person may use notes (never for customers).
+					show('notesCard', !!d.canNote);
+					if (d.canNote) { renderNotes(d.notes); $('noteText').value = ''; msg('msg5', ''); }
+
 					show('step1', false); show('step2', false); show('step3', true); msg('msg3', ''); msg('msg4', '');
 					window.scrollTo(0, 0);
 				} catch (err) {
@@ -260,6 +283,39 @@
 					msg(msgId, err.message, true);
 				}
 			}
+
+			var whoNames = { Technician: 'Technician', Distributor: 'Distributor', SalesRep: 'Sales rep', MasterUser: 'Logixis' };
+			function when(iso) {
+				try { return new Date(iso).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+				catch (e) { return iso; }
+			}
+			function renderNotes(notes) {
+				$('bNotes').innerHTML = notes && notes.length
+					? notes.map(function (n) {
+						var who = esc(n.name) + ' (' + esc(whoNames[n.type] || n.type) + (n.number != null ? ' #' + esc(n.number) : '') + ')';
+						return '<div class="eb-note"><div class="eb-muted">' + esc(when(n.at)) + ' · ' + who + '</div>' +
+							'<p class="eb-note-text">' + esc(n.note) + '</p></div>';
+					}).join('')
+					: '<p class="eb-muted">No notes yet.</p>';
+			}
+
+			$('formNote').addEventListener('submit', async function (e) {
+				e.preventDefault();
+				var text = $('noteText').value.trim();
+				if (!text) { msg('msg5', 'Type a note first.', true); return; }
+				var t = token();
+				if (!t) { signOut(); msg('msg1', 'Your sign-in has expired. Request a new code.', true); return; }
+				busy($('addNote'), true, 'Saving…'); msg('msg5', '');
+				try {
+					var r = await post('add-note', { token: t, box: state.box, note: text });
+					renderNotes(r.notes); $('noteText').value = '';
+					msg('msg5', 'Note saved.', false);
+				} catch (err) {
+					if (err.signedOut) { signOut(); msg('msg1', err.message, true); return; }
+					msg('msg5', err.message, true);
+				}
+				finally { busy($('addNote'), false, 'Save note'); }
+			});
 
 			$('bDocs').addEventListener('click', async function (e) {
 				var btn = e.target.closest('button[data-doc]');
