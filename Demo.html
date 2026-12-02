@@ -9,7 +9,7 @@
 		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lato:wght@400;700&display=swap" />
 		<style>
 			/* Live demo. Everything runs in this page only: nothing is sent or saved.
 			   main.css forces colours on bare elements (p, li, span, h*, button, select) with !important,
@@ -295,6 +295,34 @@
 			.wd .tt-ghost { color: var(--ink-2) !important; font-weight: 600; font-size: .84rem; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line-2) !important; }
 			.wd .tt-ghost:hover { border-color: var(--ink-2) !important; }
 			.wd .tt-link { margin-right: auto; color: var(--site-blue) !important; font-size: .84rem; font-weight: 600; border: 0; }
+			/* ---------- docket PDF viewer (layout copied from the receipt PDF the Driver API emails) ---------- */
+			.wd-stage { position: relative; }
+			.wd-pdf { position: absolute; z-index: 25; top: 6px; bottom: 6px; left: 50%; transform: translateX(-50%); width: min(510px, calc(100% - 16px)); display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,.6); background: #525659; animation: wdNote .3s ease-out; }
+			.wd-pdf-bar { flex: none; display: flex; align-items: center; gap: 9px; padding: 7px 10px; background: #323639; color: #f1f3f4 !important; font-size: .76rem; }
+			.wd-pdf-bar i { font-style: normal; background: #b91c1c; color: #fff !important; font-size: .6rem; font-weight: 700; padding: 2px 5px; border-radius: 3px; }
+			.wd-pdf-bar .pg { margin-left: auto; color: #bdc1c6 !important; }
+			.wd .wd-pdf-x { color: #f1f3f4 !important; font-size: 1.2rem; line-height: 1; padding: 0 6px; border-radius: 4px; }
+			.wd .wd-pdf-x:hover { background-color: rgba(255,255,255,.12) !important; }
+			.wd-pdf-body { flex: 1; min-height: 0; overflow: auto; padding: 14px; }
+			.dk { background: #fff; color: #212121 !important; width: 100%; max-width: 460px; margin: 0 auto; aspect-ratio: 148 / 210; padding: 7% 7% 5%; display: flex; flex-direction: column; font-family: 'Lato', Arial, sans-serif; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+			.dk-head { border-bottom: 2px solid #1565c0; padding-bottom: 7px; display: grid; gap: 1px; }
+			.dk-org { font-size: 17px; font-weight: 700; color: #1565c0 !important; }
+			.dk-abn { font-size: 9.5px; color: #616161 !important; }
+			.dk-site { font-size: 12px; color: #616161 !important; }
+			.dk-loc { font-size: 11px; color: #9e9e9e !important; }
+			.dk-title { font-size: 16px; font-weight: 700; color: #1565c0 !important; margin: 9px 0 10px; }
+			.dk-row { display: grid; grid-template-columns: 3fr 5fr; gap: 6px; padding: 2px 0 3px; border-bottom: .5px solid #eeeeee; margin-bottom: 3px; }
+			.dk-row span:first-child { color: #616161 !important; }
+			.dk-row span:last-child { font-weight: 700; }
+			.dk-sec { font-weight: 700; color: #616161 !important; margin: 6px 0 2px; }
+			.dk-sub { font-weight: 700; font-size: 11px; margin-top: 3px; }
+			.dk-done { margin-top: 11px; background: #c8e6c9; color: #1b5e20 !important; font-weight: 700; padding: 7px 8px; }
+			.dk-foot { margin-top: auto; border-top: 1px solid #bdbdbd; padding-top: 5px; display: flex; justify-content: space-between; font-size: 8.5px; color: #9e9e9e !important; }
+			.wd .dp-toast .att { cursor: pointer; border: 1px solid var(--line-2) !important; border-radius: 6px; padding: 3px 7px; background-color: #fff !important; }
+			.wd .dp-toast .att:hover { border-color: var(--dp-header) !important; }
+			.wd .adm-pdf { margin-left: 5px; font-size: .6rem; font-weight: 700; color: #b91c1c !important; border: 1px solid #f3c4c4 !important; border-radius: 4px; padding: 1px 4px; vertical-align: middle; }
+			.wd .adm-pdf:hover { background-color: #fdecec !important; }
+			@media (max-width: 1240px) { .wd-pdf { position: fixed; top: 5vh; bottom: auto; max-height: 72vh; left: 12px; right: 12px; transform: none; width: auto; max-width: 480px; margin: 0 auto; } }
 			.wd-spot { animation: wdSpot 1.3s ease-out; position: relative; z-index: 2; }
 			@keyframes wdSpot { 0% { box-shadow: 0 0 0 0 rgba(255,211,77,.95); } 100% { box-shadow: 0 0 0 14px rgba(255,211,77,0); } }
 			.wd-foot { margin-top: 10px; color: var(--on-stage-2) !important; font-size: .74rem; text-align: center; }
@@ -379,6 +407,7 @@
 					</div>
 
 					<div class="wd-stage">
+						<div class="wd-pdf" id="wdPdf" role="dialog" aria-label="Docket PDF" hidden></div>
 						<section class="wd-col office" aria-label="Office portal">
 							<div class="wd-label"><i style="background:var(--adm-accent)"></i><span id="wdOfficeLabel">Office portal</span></div>
 							<div class="wd-win">
@@ -498,6 +527,7 @@
 			var CUSTOMERS = ['Coastline Civil', 'Northbuild Homes', 'Metro Roadworks', 'Greenway Landscapes'];
 			// example prices, cents per tonne ex GST
 			var PRICE = { '20mm Aggregate': 3250, 'Road Base': 2400, 'Washed Sand': 2880, 'Crusher Dust': 2150, '40mm Ballast': 3600, 'Mixed C&D Waste': 9800, 'Clean Fill': 1200, 'Green Waste': 6500 };
+			var PRODUCT_CODE = { '20mm Aggregate': 'AGG20', 'Road Base': 'RB01', 'Washed Sand': 'SND-W', 'Crusher Dust': 'CD01', '40mm Ballast': 'BAL40', 'Mixed C&D Waste': 'CND-MIX', 'Clean Fill': 'FILL', 'Green Waste': 'GW01' };
 
 			var D = null;
 			var rs = 7;
@@ -520,6 +550,7 @@
 
 			/* ---------------- state ---------------- */
 			function fresh(mode) {
+				closeDocket();
 				rs = 7;
 				var sites = mode === 'single' ? ['riv'] : ['riv', 'east', 'hill'];
 				D = { mode: mode, sites: sites, txns: [], nextNo: 0, admin: mode === 'single' ? 'riv' : 'all', report: 'all', sel: 'alex',
@@ -603,6 +634,10 @@
 					log(t.site, 'Ticket ' + t.no + ' weighed in: ' + tFmt(t.inKg) + ' t' + (tare ? ' (stored tare updated)' : ''));
 					noteAdmin(t.site, '<b>' + esc(SITES[t.site].short) + '</b> &middot; Ticket ' + t.no + ' weighed in at ' + tFmt(t.inKg) + ' t');
 					dr.alert = { kind: 'ok', text: 'Weigh In accepted: ' + tFmt(t.inKg) + ' t. ' + (SITES[t.site].inbound ? 'Tip your load, then come back to weigh out.' : 'Load up, then come back to weigh out.') };
+					var wi = t;
+					setTimeout(function () {
+						toast(wi.driver, 'bottom', '<b>&#9993; Weigh IN receipt emailed</b>Ticket #' + wi.no + ' &middot; ' + tFmt(wi.inKg) + ' t' + pdfChip(wi, 'in'), 6500);
+					}, 700);
 				} else {
 					t.outKg = b.disp; t.outAt = now; t.status = 'complete';
 					log(t.site, 'Ticket ' + t.no + ' complete: net ' + tFmt(netKg(t)) + ' t, ' + money(totalCents(t)) + ' inc GST. Receipt emailed.');
@@ -610,7 +645,7 @@
 					dr.alert = { kind: 'ok', text: 'Weigh Out accepted. Ticket complete.' };
 					var done = t;
 					setTimeout(function () {
-						toast(done.driver, 'bottom', '<b>&#9993; Receipt emailed</b>Ticket #' + done.no + ' &middot; ' + esc(SITES[done.site].name) + '<br>Net ' + tFmt(netKg(done)) + ' t &middot; ' + money(totalCents(done)) + ' inc GST<span class="att"><i>PDF</i>Docket_' + done.no + '.pdf</span>', 6500);
+						toast(done.driver, 'bottom', '<b>&#9993; Receipt emailed</b>Ticket #' + done.no + ' &middot; ' + esc(SITES[done.site].name) + '<br>Net ' + tFmt(netKg(done)) + ' t &middot; ' + money(totalCents(done)) + ' inc GST' + pdfChip(done, 'out'), 6500);
 					}, 700);
 				}
 				flash('t' + t.no); D.last = t.no;
@@ -620,6 +655,40 @@
 				setTimeout(function () { if (dr.view === 'detail' && dr.job === no) { dr.view = 'list'; dr.alert = null; changed(); } }, 2200);
 				changed();
 			}
+			/* ---------------- docket PDF ----------------
+			   Same layout as WeighReceiptService in the Driver API: A5 page, site header with a blue rule,
+			   "Weigh IN Receipt" / "Transaction Complete", label-value rows, Weights, green completed band, footer. */
+			function pdfName(t, kind) { return 'Docket_' + t.no + (kind === 'in' ? '_IN' : '') + '.pdf'; }
+			function pdfChip(t, kind) { return '<button type="button" class="att" data-pdf="' + t.no + '" data-kind="' + kind + '"><i>PDF</i>' + pdfName(t, kind) + '</button>'; }
+			function ymdhm(ts) { var d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '  ' + hhmm(ts); }
+			function dmy(ts) { var d = new Date(ts); return pad(d.getDate()) + '-' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + '-' + d.getFullYear(); }
+			function docketHtml(t, kind) {
+				var row = function (l, v) { return '<div class="dk-row"><span>' + esc(l) + '</span><span>' + esc(v) + '</span></div>'; };
+				var h = '<div class="dk"><div class="dk-head"><span class="dk-org">' + esc(ORG) + '</span><span class="dk-abn">ABN: 12 345 678 901</span>' +
+					'<span class="dk-site">' + esc(SITES[t.site].name) + '</span><span class="dk-loc">Weighbridge 1 &middot; Main gate</span></div>';
+				h += '<div class="dk-title">' + (kind === 'in' ? 'Weigh IN Receipt' : 'Transaction Complete') + '</div>';
+				h += row('Ticket #', t.no) + row('Weigh IN Time', ymdhm(t.inAt));
+				if (kind === 'out') h += row('Weigh OUT Time', ymdhm(t.outAt));
+				h += row('Driver Name', DRIVERS[t.driver].name) + row('Truck Rego', t.rego) + row('Customer', t.customer) +
+					row('Product Name / Product Code', t.product + ' / ' + (PRODUCT_CODE[t.product] || '-'));
+				h += '<div class="dk-sec">Weights</div>';
+				if (kind === 'in') h += row('Weigh IN', tFmt(t.inKg) + ' t');
+				else h += '<div class="dk-sub">Weigh IN:</div>' + row('Weigh IN', tFmt(t.inKg) + ' t') + '<div class="dk-sub">Weigh OUT:</div>' + row('Weigh OUT', tFmt(t.outKg) + ' t') +
+					row('Net', tFmt(netKg(t)) + ' t') + '<div class="dk-done">Transaction Completed</div>';
+				h += '<div class="dk-foot"><span>WBOS&nbsp;&nbsp;Generated ' + dmy(kind === 'in' ? t.inAt : t.outAt) + '</span><span>Logixis.com.au</span></div></div>';
+				return h;
+			}
+			function openDocket(no, kind) {
+				var t = txn(no); if (!t || t.inKg == null || (kind === 'out' && t.outKg == null)) return;
+				var el = $('#wdPdf');
+				el.innerHTML = '<div class="wd-pdf-bar"><i>PDF</i><span>' + pdfName(t, kind) + '</span><span class="pg">1 / 1</span>' +
+					'<button type="button" class="wd-pdf-x" data-pdf-close aria-label="Close the docket">&times;</button></div><div class="wd-pdf-body">' + docketHtml(t, kind) + '</div>';
+				el.hidden = false;
+				if (playing && !playing.intro) paint();
+			}
+			function closeDocket() { var el = $('#wdPdf'); if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } }
+			$('#wdPdf').addEventListener('click', function (e) { if (e.target.closest('[data-pdf-close]')) closeDocket(); });
+
 			function toast(d, where, html, ms) {
 				var dr = D.drivers[d]; if (!dr) return;
 				var tk = { where: where, html: html, until: Date.now() + ms };
@@ -735,7 +804,7 @@
 						'<span>' + esc(t.customer) + '<span class="sub">' + esc(t.product) + '</span></span>' +
 						'<span>' + esc(DRIVERS[t.driver].name) + '<span class="sub">' + t.rego + (showSite ? ' &middot; <span class="site">' + esc(SITES[t.site].short) + '</span>' : '') + '</span></span>' +
 						'<span class="r"><b>' + (done ? tFmt(netKg(t)) : '<span class="dim">&ndash;</span>') + '</b><span class="sub">' + wts + '</span></span>' +
-						'<span>' + statusChip(t) + '</span>' +
+						'<span>' + statusChip(t) + (t.inKg != null ? '<button type="button" class="adm-pdf" data-pdf="' + t.no + '" data-kind="' + (t.status === 'complete' ? 'out' : 'in') + '" title="Open the docket PDF">PDF</button>' : '') + '</span>' +
 						'<span class="r">' + (done ? money(totalCents(t)) : '<span class="dim">&ndash;</span>') + '</span></div>';
 				});
 				$('#admList').innerHTML = list.length ? html : '<p class="adm-empty">No transactions yet.</p>';
@@ -1050,6 +1119,9 @@
 						text: 'The weight is stable, so Alex taps Accept Weigh In without leaving the truck. Try it yourself: tap the button on the phone.',
 						next: 'Accept weigh in', done: function () { return tt().inKg != null; }, doNext: function () { accept(tt(), false); },
 						doneText: 'Weigh in saved. The exit gate opens and the light turns green.' },
+					{ col: 'docket', docket: true, target: '#wdPdf', chapter: 'Docket', title: 'The weigh-in docket',
+						text: 'Alex gets this PDF by email the moment the weight is accepted. The office can open the same docket from the ticket at any time.',
+						enter: function () { openDocket(playing.t, 'in'); return Promise.resolve(); } },
 					{ col: 'office', target: rowSel(function () { return playing.t; }), chapter: 'Office', title: 'The office sees it instantly',
 						text: function () { return 'Back in the office, ticket ' + playing.t + ' already shows Weighed in at ' + tFmt(tt().inKg) + ' t. Nobody phoned it through or typed it in.'; } },
 					{ col: 'site', target: '#wdBridges', chapter: 'Weighbridge', title: 'Loaded and back to weigh out',
@@ -1064,6 +1136,9 @@
 						text: 'Alex taps Accept Weigh Out. WBOS works out the net weight and the price, and emails the receipt.',
 						next: 'Accept weigh out', done: function () { return tt().status === 'complete'; }, doNext: function () { accept(tt(), false); },
 						doneText: 'Ticket complete. The receipt has been emailed to Alex.' },
+					{ col: 'docket', docket: true, target: '#wdPdf', chapter: 'Docket', title: 'The final docket',
+						text: 'The completed docket shows both weights and the net weight. It is emailed to Alex, and the office can print or resend it whenever it is needed.',
+						enter: function () { openDocket(playing.t, 'out'); return Promise.resolve(); } },
 					{ col: 'office', target: rowSel(function () { return playing.t; }), chapter: 'Office', title: 'Priced and complete in the office',
 						text: function () { var t = tt(); return 'Ticket ' + t.no + ' is Complete: ' + tFmt(t.inKg) + ' t in, ' + tFmt(t.outKg) + ' t out, net ' + tFmt(netKg(t)) + ' t, ' + money(totalCents(t)) + ' inc GST. Ready to invoice.'; } },
 					{ col: 'reports', target: '#rep', chapter: 'Reports', title: 'Reports update straight away',
@@ -1097,7 +1172,7 @@
 				]
 			};
 
-			var CHAPTER_COLOUR = { 'Office': 'var(--adm-accent)', 'Head office': 'var(--adm-accent)', 'Site admin': 'var(--adm-accent)', 'Driver': 'var(--dp-header)', 'Weighbridge': '#27d36f', 'Weighbridges': '#27d36f', 'Reports': '#3d8ff0' };
+			var CHAPTER_COLOUR = { 'Office': 'var(--adm-accent)', 'Head office': 'var(--adm-accent)', 'Site admin': 'var(--adm-accent)', 'Driver': 'var(--dp-header)', 'Weighbridge': '#27d36f', 'Weighbridges': '#27d36f', 'Docket': '#e5484d', 'Reports': '#3d8ff0' };
 			function stepCount() { return TOURS[D.mode].filter(function (s) { return !s.final; }).length; }
 
 			function showIntro() {
@@ -1135,6 +1210,7 @@
 			function goStep(i) {
 				var tour = TOURS[playing.mode], s = tour[i], tok = playing;
 				playing.i = i; playing.ready = false;
+				if (!s.docket) closeDocket();
 				if (s.final) { drawFinal(s); paint(); return; }
 				setCaption('Guided tour · ' + s.title);
 				drawStep();
@@ -1215,6 +1291,13 @@
 				}
 				var sr = stage.getBoundingClientRect(), cw = tourEl.offsetWidth, ch = tourEl.offsetHeight, left, top;
 				if (!touring) { left = (sr.width - cw) / 2; top = Math.max(20, (sr.height - ch) / 2 - 40); }
+				else if (s.col === 'docket') {
+					// beside the open PDF, on whichever side has room
+					var pr = $('#wdPdf').getBoundingClientRect();
+					left = pr.right - sr.left + 16;
+					if (left + cw > sr.width) left = pr.left - sr.left - cw - 16;
+					top = Math.max(8, (sr.height - ch) / 2 - 60);
+				}
 				else {
 					// sit in the dimmed column right next to the lit one
 					var host = { office: '.wd-col.site', site: '.wd-col.office', reports: '.wd-col.site' }[s.col];
@@ -1269,7 +1352,10 @@
 				if (dr.logged && (dr.view !== 'detail' || dr.job !== t.no) && (!dr.site || dr.site === t.site)) openJob(D.sel, t.no);
 				driveOn(t);
 			});
+			$('#admList').addEventListener('click', function (e) { var p = e.target.closest('[data-pdf]'); if (p) openDocket(+p.getAttribute('data-pdf'), p.getAttribute('data-kind')); });
 			$('#dp').addEventListener('click', function (e) {
+				var p = e.target.closest('[data-pdf]');
+				if (p) { openDocket(+p.getAttribute('data-pdf'), p.getAttribute('data-kind')); return; }
 				var j = e.target.closest('[data-job]');
 				if (j) { openJob(D.sel, +j.getAttribute('data-job')); return; }
 				var s = e.target.closest('[data-site]');
