@@ -18,12 +18,14 @@ const crypto = require('crypto');
 
 const CODE_MINUTES = 10;        // a code is valid for 10 minutes
 const CODE_TRIES = 5;           // wrong tries before the code is cancelled
-const CODES_PER_EMAIL = 3;      // codes per email per 15 minutes
+const CODES_PER_EMAIL = 5;      // codes per email per 15 minutes (was 3 - too tight for a technician on site, 2026-12-01)
 const REQUESTS_PER_IP = 20;     // requests per IP per 15 minutes (all steps together)
 const TOKEN_MINUTES = 30;       // signed in for 30 minutes after a correct code
 
 const GENERIC_SENT = 'If this email is allowed to see this box, a 6-digit code has been sent to it. It is valid for 10 minutes.';
 const NOT_AUTHORISED = 'Not authorised.';
+// Shown only to people who ARE allowed (codes are only counted for them), so it gives nothing away to others.
+const TOO_MANY_CODES = 'Too many codes have been requested for this email. Please use the last code you received, or wait 15 minutes and try again.';
 
 // ---------------------------------------------------------------- database (swappable for local tests)
 
@@ -226,7 +228,7 @@ async function sendCodeEmail(to, box, code) {
 }
 
 module.exports = {
-    CODE_MINUTES, CODE_TRIES, CODES_PER_EMAIL, GENERIC_SENT, NOT_AUTHORISED,
+    CODE_MINUTES, CODE_TRIES, CODES_PER_EMAIL, GENERIC_SENT, NOT_AUTHORISED, TOO_MANY_CODES,
     setQuery, query, normaliseBox, normaliseEmail, clientIp, hashCode, signToken, readToken, reply, log,
     tooManyFromIp, findBox, findAccess, canUseNotes, listNotes, sendCodeEmail, sendMailImpl: null
 };

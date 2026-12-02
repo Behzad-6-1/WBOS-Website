@@ -29,7 +29,8 @@ module.exports = async function (context, req) {
             `SELECT COUNT(*) AS n FROM edgebox_login_code_table WHERE Email = ? AND Created_UTC > UTC_TIMESTAMP() - INTERVAL 15 MINUTE`, [email]);
         if (Number(recent[0].n) >= eb.CODES_PER_EMAIL) {
             await eb.log({ box, email, type: who.type, personId: who.id, name: who.name, orgId: boxRow.Organisation_ID_Key, event: 'TooManyTries', ip, ua });
-            return eb.reply(context, 200, { message: eb.GENERIC_SENT });
+            // Only allowed people ever get here (codes are only counted for them), so saying it plainly gives nothing away.
+            return eb.reply(context, 429, { error: eb.TOO_MANY_CODES });
         }
 
         const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');

@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html>
 	<head>
-		<title>Edge-Box | WBOS&trade;</title>
+		<title>Edge-Box | WBOS&reg;</title>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex, nofollow" />
@@ -33,6 +33,16 @@
 			.eb .eb-doc { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6em; padding: 0.7em 0; border-top: 1px solid #e2e8f0; }
 			.eb .eb-doc:first-child { border-top: 0; }
 			.eb ul.actions { margin: 0; }
+			/* Buttons: the template's are small and thin (13px, 40px tall) - too small to tap on a phone on site. */
+			.eb .button { font-size: 16px; font-weight: 600; height: 48px; line-height: 48px; padding: 0 1.6em; }
+			.eb .button.small { font-size: 15px; height: 42px; line-height: 42px; }
+			@media (max-width: 736px) {
+				.eb ul.actions { display: flex; flex-direction: column; gap: 0.7em; width: 100%; }
+				.eb ul.actions li { width: 100%; padding: 0; margin: 0; }
+				.eb .button { display: block; width: 100%; font-size: 17px; height: 52px; line-height: 52px; }
+				.eb .button.small { font-size: 16px; height: 46px; line-height: 46px; }
+				.eb input[type=text], .eb input[type=email], .eb textarea { font-size: 17px; }
+			}
 			.eb textarea { width: 100%; font-size: 1em; }
 			.eb .eb-note { padding: 0.8em 0; border-top: 1px solid #e2e8f0; }
 			.eb .eb-note:first-child { border-top: 0; }
@@ -182,6 +192,7 @@
 			var $ = function (id) { return document.getElementById(id); };
 			var state = { box: null, email: null };
 			var TOKEN_KEY = 'edgebox-token';
+			var LAST_BOX_KEY = 'edgebox-last-box';
 
 			function show(id, on) { $(id).classList.toggle('eb-hidden', !on); }
 			function msg(id, text, isError) {
@@ -212,7 +223,7 @@
 				try { var t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); return t && t.until > Date.now() ? t.value : null; } catch (e) { return null; }
 			}
 			function saveToken(v, minutes) { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ value: v, until: Date.now() + (minutes - 1) * 60000 })); }
-			function signOut() { sessionStorage.removeItem(TOKEN_KEY); show('step3', false); show('step2', false); show('step1', true); msg('msg1', ''); $('code').value = ''; }
+			function signOut() { sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(LAST_BOX_KEY); show('step3', false); show('step2', false); show('step1', true); msg('msg1', ''); $('code').value = ''; }
 
 			// ---- Step 1
 			$('form1').addEventListener('submit', async function (e) {
@@ -251,6 +262,7 @@
 				try {
 					var d = await post('box', { token: t, box: box });
 					state.box = d.box;
+					sessionStorage.setItem(LAST_BOX_KEY, d.box); // reopened after a page reload while still signed in
 					$('bNumber').textContent = d.box;
 					$('bStatus').textContent = d.status || '';
 					$('bWhere').textContent = [d.organisation, d.site].filter(Boolean).join(' · ') || 'Not assigned to a site yet';
@@ -348,6 +360,10 @@
 			// Box number in the address (optional): /edge-box?box=WBE000123
 			var q = new URLSearchParams(location.search).get('box');
 			if (q && normBox(q)) $('box').value = normBox(q);
+
+			// Still signed in (30 minutes, this browser tab) after a reload? Go straight back to the last box - no new code needed.
+			var last = sessionStorage.getItem(LAST_BOX_KEY);
+			if (token() && last) { msg('msg1', 'Opening ' + last + '…', false); openBox(last, 'msg1'); }
 		})();
 		</script>
 	</body>
