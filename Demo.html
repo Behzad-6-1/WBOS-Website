@@ -268,6 +268,33 @@
 			.rep-recent .r { text-align: right; font-variant-numeric: tabular-nums; }
 			.rep-recent .c { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+			/* ---------- guided tour ---------- */
+			.wd { position: relative; }
+			.wd-col { transition: opacity .4s, filter .4s; }
+			.wd.touring .wd-col:not(.focus) { opacity: .18; filter: grayscale(.6); pointer-events: none; }
+			.wd.touring .wd-ctl, .wd.touring .wd-drivers { opacity: .45; pointer-events: none; }
+			.wd-target { outline: 3px solid #ffd34d !important; outline-offset: -2px; border-radius: 10px; animation: wdTarget 1.8s ease-in-out infinite; position: relative; z-index: 2; }
+			@keyframes wdTarget { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,211,77,.45); } 50% { box-shadow: 0 0 0 10px rgba(255,211,77,0); } }
+			.wd-tour { position: absolute; z-index: 30; width: 340px; max-width: calc(100% - 16px); background: #fff; color: var(--ink) !important; border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08); padding: 14px 16px 14px; display: grid; gap: 8px; transition: top .35s ease, left .35s ease; }
+			.wd-tour.dock { position: fixed; left: 12px !important; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); top: auto !important; width: auto; max-width: 520px; margin: 0 auto; }
+			.tt-top { display: flex; align-items: center; gap: 8px; }
+			.tt-chap { font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--c) !important; display: inline-flex; align-items: center; gap: 6px; }
+			.tt-chap::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+			.tt-count { font-size: .72rem; color: var(--muted) !important; font-variant-numeric: tabular-nums; }
+			.wd .tt-x { margin-left: auto; font-size: 1.25rem; line-height: 1; color: var(--muted) !important; padding: 0 4px; border-radius: 4px; }
+			.wd .tt-x:hover { color: var(--ink) !important; }
+			.tt-bar { height: 4px; background: var(--paper-3); border-radius: 4px; overflow: hidden; }
+			.tt-bar i { display: block; height: 100%; background: var(--site-blue); border-radius: 4px; transition: width .4s ease; }
+			.wd-tour h3 { font-size: 1.08rem; color: var(--ink) !important; }
+			.wd-tour p { font-size: .88rem; line-height: 1.5; color: var(--ink-2) !important; }
+			.wd-tour .tt-note { color: var(--ok) !important; font-weight: 600; font-size: .84rem; }
+			.tt-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 4px; }
+			.wd .tt-next { background-color: var(--site-blue) !important; color: #fff !important; font-weight: 700; font-size: .86rem; padding: 8px 16px; border-radius: 8px; }
+			.wd .tt-next:hover:not(:disabled) { background-color: #1a74e0 !important; }
+			.wd .tt-next:disabled { background-color: var(--paper-3) !important; color: var(--muted) !important; }
+			.wd .tt-ghost { color: var(--ink-2) !important; font-weight: 600; font-size: .84rem; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line-2) !important; }
+			.wd .tt-ghost:hover { border-color: var(--ink-2) !important; }
+			.wd .tt-link { margin-right: auto; color: var(--site-blue) !important; font-size: .84rem; font-weight: 600; border: 0; }
 			.wd-spot { animation: wdSpot 1.3s ease-out; position: relative; z-index: 2; }
 			@keyframes wdSpot { 0% { box-shadow: 0 0 0 0 rgba(255,211,77,.95); } 100% { box-shadow: 0 0 0 14px rgba(255,211,77,0); } }
 			.wd-foot { margin-top: 10px; color: var(--on-stage-2) !important; font-size: .74rem; text-align: center; }
@@ -335,7 +362,7 @@
 							<button type="button" id="wdMulti" aria-pressed="false">Multi-site</button>
 						</div>
 						<div class="wd-actions">
-							<button type="button" class="wd-play" id="wdPlay">&#9654; Play guided demo</button>
+							<button type="button" class="wd-play" id="wdPlay">&#9654; Take the 2-minute tour</button>
 							<button type="button" class="wd-ghost" id="wdReset">Start again</button>
 						</div>
 					</div>
@@ -424,6 +451,7 @@
 						</section>
 					</div>
 
+					<div class="wd-tour" id="wdTour" role="dialog" aria-live="polite" aria-label="Guided tour" hidden></div>
 					<p class="wd-foot">Runs in your browser only. Names, trucks and prices are examples and nothing is saved. <a href="ContactUs.html">Talk to us about your sites</a></p>
 				</div>
 			</div>
@@ -646,10 +674,11 @@
 			/* ---------------- rendering ---------------- */
 			var pending = false;
 			function changed() { if (!pending) { pending = true; requestAnimationFrame(function () { pending = false; renderAll(); }); } }
-			function renderAll() { renderTop(); renderAdmin(); renderBridges(); renderDrivers(); renderCtl(); renderPhone(); renderReports(); renderStory(); }
+			function renderAll() { renderTop(); renderAdmin(); renderBridges(); renderDrivers(); renderCtl(); renderPhone(); renderReports(); renderStory(); if (playing) paint(); }
 
 			function renderTop() {
 				$('#wdSingle').setAttribute('aria-pressed', D.mode === 'single');
+				$('#wdPlay').innerHTML = D.mode === 'single' ? '&#9654; Take the 2-minute tour' : '&#9654; Take the multi-site tour';
 				$('#wdMulti').setAttribute('aria-pressed', D.mode === 'multi');
 				$('#wd').classList.toggle('multi', D.mode === 'multi');
 				$('#wdBridgeLabel').textContent = D.mode === 'single' ? 'At the weighbridge' : 'At the weighbridges · 3 sites';
@@ -943,7 +972,7 @@
 				}
 				if (playing || manualCaption) return;
 				var c, who = t ? first(t.driver) : '', dr = t ? D.drivers[t.driver] : null;
-				if (!t) c = 'Create a job in the office portal, or press Play guided demo.';
+				if (!t) c = 'Create a job in the office portal, or take the guided tour.';
 				else if (step === 1) c = 'Ticket ' + t.no + ' is waiting on ' + who + '’s phone. Pick ' + who + ' and log in.';
 				else if (step === 5) c = 'Ticket ' + t.no + ' is complete. The office and reports updated instantly. Try two jobs at once.';
 				else if (t.status === 'onbridge-in' || t.status === 'onbridge-out') c = canAccept(t) ? 'Weight is stable. Accept it on the phone.' : 'The truck is on the deck. The weight goes live on the phone.';
@@ -955,118 +984,264 @@
 			/* ---------------- main loop ---------------- */
 			var lastT = performance.now();
 			function frame(now) {
-				var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+				// cap the step so a background tab does not jump, but keep real speed on slow devices
+				var dt = Math.min(0.25, (now - lastT) / 1000); lastT = now;
 				stepBridges(dt);
 				drawBridges();
 				drawPhoneWeight();
 				requestAnimationFrame(frame);
 			}
 
-			/* ---------------- guided demo ---------------- */
-			var playing = null;
+			/* ---------------- guided tour ---------------- */
+			// One thing at a time: the area being explained stays lit, the rest dims, and nothing moves on until Next.
+			var playing = null; // the running tour; while set, the tour card owns the caption
+			var tourEl = $('#wdTour');
 			function spot(sel) { var el = typeof sel === 'string' ? $(sel) : sel; if (!el) return; el.classList.remove('wd-spot'); void el.offsetWidth; el.classList.add('wd-spot'); setTimeout(function () { el.classList.remove('wd-spot'); }, 1300); }
-			function stopPlay(msg) {
-				if (!playing) return;
-				playing.stop = true; playing = null;
-				$('#wdPlay').innerHTML = '&#9654; Play guided demo';
-				if (msg) { manualCaption = true; setCaption(msg); setTimeout(function () { manualCaption = false; changed(); }, 4000); }
-			}
 			function bringIntoView() {
 				var wd = $('#wd'), hdr = $('#header'), off = hdr ? hdr.getBoundingClientRect().height : 0;
 				var top = wd.getBoundingClientRect().top + window.pageYOffset - off - 8;
 				if (Math.abs(window.pageYOffset - top) > 30) window.scrollTo({ top: top, behavior: reduceMotion ? 'auto' : 'smooth' });
 			}
-			function flow(tok, site, driver, customer, product, prefix) {
-				var wait = function (ms) { return new Promise(function (res, rej) { setTimeout(function () { tok.stop ? rej('stop') : res(); }, reduceMotion ? ms * 0.6 : ms); }); };
-				var until = function (cond) { return new Promise(function (res, rej) { (function poll() { if (tok.stop) return rej('stop'); if (cond()) return res(); setTimeout(poll, 120); })(); }); };
-				var say = function (s) { setCaption(prefix + s); };
-				var name = first(driver), t, dr = D.drivers[driver];
-				var sel = function () { if (D.sel !== driver) { D.sel = driver; renderAll(); } };
-				var weigh = function (label) {
-					return wait(300).then(function () {
-						sel(); if (dr.view !== 'detail' || dr.job !== t.no) openJob(driver, t.no);
-						say(name + ' opens ticket #' + t.no + '.'); return wait(1100);
-					}).then(function () {
-						return until(function () { return bridgeFree(t); });
-					}).then(function () {
-						sel(); say(name + ' drives onto the weighbridge. The phone shows the live weight.'); spot('#wdCtl button');
-						return wait(900);
-					}).then(function () {
-						driveOn(t); return until(function () { return canAccept(t); });
-					}).then(function () {
-						sel(); say('Stable. ' + name + ' taps Accept ' + label + ' without leaving the cab.');
-						spot('#dp [data-act="accept"]'); return wait(1300);
-					}).then(function () { accept(t); });
-				};
-				return wait(200).then(function () {
-					say('The office creates a job for ' + DRIVERS[driver].name + '.');
-					if (D.admin !== 'all' && D.admin !== site) { D.admin = 'all'; changed(); }
-					renderForm(true);
-					if (D.admin === 'all') { $('#admSite').value = site; renderFormSite(); }
-					$('#admCust').value = customer; $('#admProd').value = product; $('#admDrv').value = driver;
-					spot('#wdCreate');
-					return wait(1500);
-				}).then(function () {
-					t = createTxn(site, customer, product, driver);
-					spot($('#admList [data-row="' + t.no + '"]'));
-					return wait(1400);
-				}).then(function () {
-					sel(); say('The job is waiting in the Driver Portal. ' + name + ' logs in.');
-					spot('#dp [data-act="login"]'); return wait(1500);
-				}).then(function () {
-					sel(); if (!dr.logged) login(driver); return wait(1000);
-				}).then(function () {
-					sel(); spot('#dp [data-act="org"]'); return wait(900);
-				}).then(function () {
-					sel(); openOrg(driver);
-					if (D.mode === 'multi') { say(name + ' picks the site.'); return wait(1000).then(function () { sel(); pickSite(driver, site); return wait(900); }); }
-					return wait(900);
-				}).then(function () {
-					return weigh('Weigh In');
-				}).then(function () {
-					say('Weigh in saved. The office sees it the same second.');
-					spot($('#admList [data-row="' + t.no + '"]'));
-					return wait(2600);
-				}).then(function () {
-					say(SITES[site].inbound ? name + ' tips the load and comes back to weigh out.' : name + ' loads up and comes back to weigh out.');
-					return weigh('Weigh Out');
-				}).then(function () {
-					say('Ticket complete. Receipt emailed, office and reports updated instantly.');
-					spot($('#admList [data-row="' + t.no + '"]')); spot('#rep');
-					return wait(3500);
-				});
+			function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduceMotion ? ms * 0.5 : ms); }); }
+			function chk(tok) { if (tok.stop) throw 'stop'; }
+			function untilTrue(tok, cond) { return new Promise(function (res, rej) { (function poll() { if (tok.stop) return rej('stop'); if (cond()) return res(); setTimeout(poll, 150); })(); }); }
+			function tt() { return playing && playing.t ? txn(playing.t) : null; }
+			function rowSel(no) { return function () { return '#admList [data-row="' + no() + '"]'; }; }
+			function prefill(site, driver, customer, product) {
+				renderForm(true);
+				if (D.admin === 'all') { $('#admSite').value = site; renderFormSite(); }
+				$('#admCust').value = customer; $('#admProd').value = product; $('#admDrv').value = driver;
 			}
-			function play() {
-				if (playing) { stopPlay('Demo paused. Carry on from here.'); return; }
-				var tok = { stop: false }; playing = tok; manualCaption = false;
-				$('#wdPlay').innerHTML = '&#10073;&#10073; Pause demo';
-				bringIntoView();
-				if (D.txns.some(function (t) { return !t.seed; }) || siteDrivers().some(function (d) { return D.drivers[d].logged; })) { fresh(D.mode); formScope = null; shown = {}; renderAll(); }
-				var p;
-				if (D.mode === 'single') p = flow(tok, 'riv', 'alex', 'Coastline Civil', '20mm Aggregate', '');
-				else {
-					D.admin = 'all'; D.report = 'all'; changed();
-					p = Promise.all([
-						flow(tok, 'riv', 'alex', 'Coastline Civil', '20mm Aggregate', 'Riverside: '),
-						new Promise(function (r) { setTimeout(r, 6500); }).then(function () { if (tok.stop) throw 'stop'; return flow(tok, 'east', 'mia', 'Metro Roadworks', 'Road Base', 'Eastport: '); })
-					]);
-				}
-				p.then(function () {
-					if (playing !== tok) return;
-					playing = null; $('#wdPlay').innerHTML = '&#9654; Play again';
-					manualCaption = true;
-					setCaption(D.mode === 'single' ? 'Your turn: create two jobs and follow both through.' : 'Head office saw both sites live. Your turn: switch admins and create jobs at different sites.');
-					setTimeout(function () { manualCaption = false; }, 9000);
-				}).catch(function () { });
+			// a driver's whole visit, used where the tour shows two sites at once
+			function autoVisit(tok, no) {
+				var t = txn(no), d = t.driver, dr = D.drivers[d];
+				var weigh = function () {
+					return untilTrue(tok, function () { return bridgeFree(t); }).then(function () { chk(tok); driveOn(t); return untilTrue(tok, function () { return canAccept(t); }); })
+						.then(function () { return sleep(900); }).then(function () { chk(tok); accept(t, false); });
+				};
+				if (!dr.logged) login(d);
+				dr.site = t.site; dr.view = 'detail'; dr.job = no;
+				return weigh().then(function () { return sleep(500); }).then(weigh);
 			}
 
+			var TOURS = {
+				single: [
+					{ col: 'office', target: '#admForm', chapter: 'Office', title: 'The office creates a job',
+						text: 'Sam, the site admin, allocates a job to driver Alex: customer, product and truck. Nobody needs to sit in the weighbridge office.',
+						enter: function () { D.admin = 'riv'; prefill('riv', 'alex', 'Coastline Civil', '20mm Aggregate'); return Promise.resolve(); },
+						next: 'Create the job' },
+					{ col: 'office', target: rowSel(function () { return playing.t; }), chapter: 'Office', title: 'The job is allocated',
+						text: function () { return 'Ticket ' + playing.t + ' is now in today’s transactions as Allocated. It has also gone straight to Alex’s phone.'; },
+						enter: function () { playing.t = createTxn('riv', 'Coastline Civil', '20mm Aggregate', 'alex').no; return Promise.resolve(); } },
+					{ col: 'site', target: '.phone', chapter: 'Driver', title: 'Alex logs in from the cab',
+						text: 'Alex opens the WBOS Driver Portal on the phone. The job the office just created is already waiting in the list.',
+						busy: 'Logging in…',
+						enter: function (tok) {
+							D.sel = 'alex'; changed();
+							return sleep(1200).then(function () { chk(tok); login('alex'); return sleep(1400); })
+								.then(function () { chk(tok); openOrg('alex'); return sleep(1600); })
+								.then(function () { chk(tok); openJob('alex', playing.t); return sleep(600); });
+						} },
+					{ col: 'site', target: '#wdBridges', chapter: 'Weighbridge', title: 'Onto the weighbridge',
+						text: 'The entry light is green, the boom gate opens and the truck drives on. Once the truck is on the deck, the live weight appears on the phone.',
+						busy: 'Truck driving on…',
+						enter: function (tok) { driveOn(tt()); return untilTrue(tok, function () { return canAccept(tt()); }); } },
+					{ col: 'site', target: '#dp [data-act="accept"]', fallback: '.phone', chapter: 'Driver', title: 'Accept the weight from the cab',
+						text: 'The weight is stable, so Alex taps Accept Weigh In without leaving the truck. Try it yourself: tap the button on the phone.',
+						next: 'Accept weigh in', done: function () { return tt().inKg != null; }, doNext: function () { accept(tt(), false); },
+						doneText: 'Weigh in saved. The exit gate opens and the light turns green.' },
+					{ col: 'office', target: rowSel(function () { return playing.t; }), chapter: 'Office', title: 'The office sees it instantly',
+						text: function () { return 'Back in the office, ticket ' + playing.t + ' already shows Weighed in at ' + tFmt(tt().inKg) + ' t. Nobody phoned it through or typed it in.'; } },
+					{ col: 'site', target: '#wdBridges', chapter: 'Weighbridge', title: 'Loaded and back to weigh out',
+						text: 'Alex loads up and comes back. Same steps as before: green light, gate, onto the deck. The truck is heavier this time.',
+						busy: 'Truck driving on…',
+						enter: function (tok) {
+							D.sel = 'alex'; changed();
+							return untilTrue(tok, function () { return bridgeFree(tt()); }).then(function () { return sleep(700); })
+								.then(function () { chk(tok); openJob('alex', playing.t); driveOn(tt()); return untilTrue(tok, function () { return canAccept(tt()); }); });
+						} },
+					{ col: 'site', target: '#dp [data-act="accept"]', fallback: '.phone', chapter: 'Driver', title: 'Weigh out completes the ticket',
+						text: 'Alex taps Accept Weigh Out. WBOS works out the net weight and the price, and emails the receipt.',
+						next: 'Accept weigh out', done: function () { return tt().status === 'complete'; }, doNext: function () { accept(tt(), false); },
+						doneText: 'Ticket complete. The receipt has been emailed to Alex.' },
+					{ col: 'office', target: rowSel(function () { return playing.t; }), chapter: 'Office', title: 'Priced and complete in the office',
+						text: function () { var t = tt(); return 'Ticket ' + t.no + ' is Complete: ' + tFmt(t.inKg) + ' t in, ' + tFmt(t.outKg) + ' t out, net ' + tFmt(netKg(t)) + ' t, ' + money(totalCents(t)) + ' inc GST. Ready to invoice.'; } },
+					{ col: 'reports', target: '#rep', chapter: 'Reports', title: 'Reports update straight away',
+						text: function () { var t = tt(); return 'Loads, tonnes and sales already include ticket ' + t.no + '. Managers see it the moment it happens, not after an end-of-day export.'; } },
+					{ final: true, title: 'That is the whole loop',
+						text: 'Office, driver, weighbridge, office and reports, with no one sitting in the weighbridge office. Now try it yourself: create two jobs and follow them through.' }
+				],
+				multi: [
+					{ col: 'office', target: '.adm-top', chapter: 'Head office', title: 'One company, three sites',
+						text: 'Demo Quarries runs Riverside, Eastport and Hillview. Each site has its own admin and drivers. Head office can see all of them.',
+						enter: function () { D.admin = 'all'; D.report = 'all'; changed(); return Promise.resolve(); } },
+					{ col: 'office', target: '#admList', chapter: 'Head office', title: 'Jobs at two sites',
+						text: 'Head office creates a job at Riverside for Alex and one at Eastport for Mia. Both show in the same list, labelled by site.',
+						enter: function () { playing.t = createTxn('riv', 'Coastline Civil', '20mm Aggregate', 'alex').no; playing.t2 = createTxn('east', 'Metro Roadworks', 'Road Base', 'mia').no; return Promise.resolve(); } },
+					{ col: 'office', target: '#admList', chapter: 'Site admin', title: 'A site admin sees only their site',
+						text: 'Now we are Priya, the Eastport admin. Only Eastport tickets are visible. Riverside’s work stays with Riverside.',
+						enter: function () { D.admin = 'east'; D.report = 'east'; changed(); return Promise.resolve(); } },
+					{ col: 'site', target: '#wdBridges', chapter: 'Weighbridges', title: 'Both sites weigh at the same time',
+						text: 'Alex at Riverside and Mia at Eastport each weigh in and out from their own phones. The two weighbridges run independently.',
+						busy: 'Trucks weighing in and out…',
+						enter: function (tok) {
+							D.admin = 'all'; D.report = 'all'; D.sel = 'alex'; changed();
+							return Promise.all([autoVisit(tok, playing.t), sleep(2500).then(function () { chk(tok); return autoVisit(tok, playing.t2); })]);
+						} },
+					{ col: 'office', target: '#admList', chapter: 'Head office', title: 'Head office sees both, live',
+						text: 'Both tickets are complete and priced, each against its own site.' },
+					{ col: 'reports', target: '#rep', chapter: 'Reports', title: 'One report, split by site',
+						text: 'Tonnes and sales roll up across the company, with a split by site. Use the site buttons to look at one site on its own.' },
+					{ final: true, title: 'Multi-site, one system',
+						text: 'Every site runs on its own, and head office sees everything as it happens. Try it yourself: switch admins and create jobs at different sites.' }
+				]
+			};
+
+			var CHAPTER_COLOUR = { 'Office': 'var(--adm-accent)', 'Head office': 'var(--adm-accent)', 'Site admin': 'var(--adm-accent)', 'Driver': 'var(--dp-header)', 'Weighbridge': '#27d36f', 'Weighbridges': '#27d36f', 'Reports': '#3d8ff0' };
+			function stepCount() { return TOURS[D.mode].filter(function (s) { return !s.final; }).length; }
+
+			function showIntro() {
+				endTour(true);
+				playing = { intro: true, stop: false };
+				var n = stepCount();
+				drawCard({
+					chapter: D.mode === 'single' ? 'Guided tour' : 'Multi-site tour', count: '',
+					title: D.mode === 'single' ? 'See the whole loop in 2 minutes' : 'See multi-site in 1 minute',
+					text: D.mode === 'single'
+						? 'Follow one truckload from the office to the driver’s phone, across the weighbridge and into the reports. ' + n + ' short steps. You move on with Next.'
+						: 'Two sites, two drivers, one head office. ' + n + ' short steps. You move on with Next.',
+					buttons: [['ghost', 'explore', 'Explore on my own'], ['next', 'start', 'Start the tour →']]
+				});
+				paint();
+			}
+			function startTour() {
+				endTour(true);
+				fresh(D.mode); formScope = null; shown = {}; renderAll();
+				playing = { mode: D.mode, i: -1, stop: false, ready: false };
+				bringIntoView();
+				goStep(0);
+			}
+			function endTour(quiet) {
+				if (playing) playing.stop = true;
+				playing = null;
+				tourEl.hidden = true;
+				var wd = $('#wd'); wd.classList.remove('touring');
+				document.querySelectorAll('.wd-col.focus').forEach(function (c) { c.classList.remove('focus'); });
+				document.querySelectorAll('.wd-target').forEach(function (c) { c.classList.remove('wd-target'); });
+				if (!quiet) changed();
+			}
+			function stopPlay() { endTour(); }
+
+			function goStep(i) {
+				var tour = TOURS[playing.mode], s = tour[i], tok = playing;
+				playing.i = i; playing.ready = false;
+				if (s.final) { drawFinal(s); paint(); return; }
+				setCaption('Guided tour · ' + s.title);
+				drawStep();
+				paint();
+				var p = s.enter ? s.enter(tok) : Promise.resolve();
+				Promise.resolve(p).then(function () {
+					if (tok.stop || playing !== tok) return;
+					playing.ready = true; drawStep(); paint();
+					if (s.done) (function poll() { if (tok.stop || playing !== tok || playing.i !== i) return; if (s.done()) { drawStep(); paint(); return; } setTimeout(poll, 200); })();
+				}).catch(function () { });
+			}
+			function onNext() {
+				if (!playing || playing.intro) return;
+				var s = TOURS[playing.mode][playing.i];
+				if (!playing.ready) return;
+				// an action the driver could do on the phone: do it for them, let the result show, then move on
+				if (s.done && !s.done()) { s.doNext(); var tok = playing, i = playing.i; setTimeout(function () { if (playing === tok && playing.i === i) goStep(i + 1); }, 1800); playing.ready = false; drawStep(); return; }
+				goStep(playing.i + 1);
+			}
+			function drawStep() {
+				var tour = TOURS[playing.mode], s = tour[playing.i], n = stepCount();
+				var done = s.done ? s.done() : false;
+				var text = typeof s.text === 'function' ? s.text() : s.text;
+				var label;
+				if (!playing.ready) label = s.busy || 'Next →';
+				else if (s.done && !done) label = s.next;
+				else if (s.next && !s.done) label = s.next + ' →';
+				else label = playing.i + 1 >= n ? 'Finish →' : 'Next →';
+				drawCard({
+					chapter: s.chapter, count: 'Step ' + (playing.i + 1) + ' of ' + n, progress: (playing.i + 1) / n,
+					title: s.title, text: text, note: done && s.doneText ? '✓ ' + s.doneText : '',
+					buttons: [['next', 'next', label, !playing.ready]]
+				});
+			}
+			function drawFinal(s) {
+				setCaption(s.title);
+				drawCard({
+					chapter: 'Done', count: '', progress: 1, title: s.title, text: s.text,
+					buttons: D.mode === 'single'
+						? [['ghost', 'replay', 'Replay'], ['ghost', 'multi', 'Multi-site tour'], ['next', 'explore', 'Try it yourself']]
+						: [['ghost', 'replay', 'Replay'], ['next', 'explore', 'Try it yourself']],
+					link: true
+				});
+			}
+			function drawCard(c) {
+				var h = '<div class="tt-top"><span class="tt-chap" style="--c:' + (CHAPTER_COLOUR[c.chapter] || 'var(--site-blue)') + '">' + esc(c.chapter) + '</span><span class="tt-count">' + esc(c.count || '') + '</span>' +
+					'<button type="button" class="tt-x" data-tt="close" aria-label="Close the tour">&times;</button></div>';
+				if (c.progress != null) h += '<div class="tt-bar"><i style="width:' + Math.round(c.progress * 100) + '%"></i></div>';
+				h += '<h3>' + esc(c.title) + '</h3><p>' + esc(c.text) + '</p>';
+				if (c.note) h += '<p class="tt-note">' + esc(c.note) + '</p>';
+				h += '<div class="tt-actions">' + (c.link ? '<a href="ContactUs.html" class="tt-link">Talk to us</a>' : '') +
+					c.buttons.map(function (b) { return '<button type="button" class="tt-' + b[0] + '" data-tt="' + b[1] + '"' + (b[3] ? ' disabled' : '') + '>' + esc(b[2]) + '</button>'; }).join('') + '</div>';
+				tourEl.innerHTML = h;
+				tourEl.hidden = false;
+			}
+
+			// dim everything except the step's column, ring the element being explained, and park the card beside it
+			function paint() {
+				if (!playing) return;
+				var wd = $('#wd'), stage = $('.wd-stage');
+				var s = playing.intro ? null : TOURS[playing.mode][playing.i];
+				var touring = !!(s && !s.final);
+				wd.classList.toggle('touring', touring);
+				document.querySelectorAll('.wd-col').forEach(function (c) { c.classList.toggle('focus', !!(touring && c.classList.contains(s.col))); });
+				document.querySelectorAll('.wd-target').forEach(function (c) { c.classList.remove('wd-target'); });
+				var target = null;
+				if (touring) {
+					var sel = typeof s.target === 'function' ? s.target() : s.target;
+					target = $(sel) || (s.fallback ? $(s.fallback) : null);
+					if (target) { target.classList.add('wd-target'); var sc = target.closest('.adm-scroll'); if (sc && target.offsetTop < sc.scrollTop) sc.scrollTop = 0; }
+				}
+				var dock = window.matchMedia('(max-width: 1240px)').matches;
+				tourEl.classList.toggle('dock', dock);
+				if (dock) {
+					tourEl.style.left = tourEl.style.top = '';
+					if (target && touring) { var r = target.getBoundingClientRect(); if (r.top < 80 || r.bottom > window.innerHeight - tourEl.offsetHeight - 20) target.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }); }
+					return;
+				}
+				var sr = stage.getBoundingClientRect(), cw = tourEl.offsetWidth, ch = tourEl.offsetHeight, left, top;
+				if (!touring) { left = (sr.width - cw) / 2; top = Math.max(20, (sr.height - ch) / 2 - 40); }
+				else {
+					// sit in the dimmed column right next to the lit one
+					var host = { office: '.wd-col.site', site: '.wd-col.office', reports: '.wd-col.site' }[s.col];
+					var hr = $(host).getBoundingClientRect(), tr = target ? target.getBoundingClientRect() : hr;
+					left = s.col === 'office' ? hr.left - sr.left + 14 : hr.right - sr.left - cw - 14;
+					top = Math.min(Math.max(8, tr.top - sr.top), sr.height - ch - 8);
+				}
+				// the card is positioned inside .wd, the maths above is relative to the stage
+				var wr = wd.getBoundingClientRect();
+				tourEl.style.left = Math.round(left + sr.left - wr.left) + 'px';
+				tourEl.style.top = Math.round(top + sr.top - wr.top) + 'px';
+			}
+
+			tourEl.addEventListener('click', function (e) {
+				var b = e.target.closest('[data-tt]'); if (!b || b.disabled) return;
+				var a = b.getAttribute('data-tt');
+				if (a === 'next') onNext();
+				else if (a === 'start' || a === 'replay') startTour();
+				else if (a === 'close' || a === 'explore') { endTour(); setCaption('Your turn: create a job in the office, then follow it on the driver’s phone.'); manualCaption = true; setTimeout(function () { manualCaption = false; }, 8000); }
+				else if (a === 'multi') { setMode('multi'); startTour(); }
+			});
+			window.addEventListener('resize', function () { if (playing) paint(); });
+
 			/* ---------------- events ---------------- */
-			$('#wd').addEventListener('pointerdown', function (e) {
-				if (playing && e.isTrusted && !e.target.closest('#wdPlay')) stopPlay('You have taken over. Carry on from here.');
-			}, true);
-			$('#wdPlay').addEventListener('click', play);
-			$('#wdReset').addEventListener('click', function () { stopPlay(); fresh(D.mode); formScope = null; shown = {}; renderAll(); });
-			function setMode(m) { if (D.mode === m) return; stopPlay(); fresh(m); formScope = null; shown = {}; bridgeKey = null; $('#repBars').removeAttribute('data-sig'); renderAll(); }
+			$('#wdPlay').addEventListener('click', function () { if (playing && !playing.intro) showIntro(); else startTour(); });
+			$('#wdReset').addEventListener('click', function () { endTour(true); fresh(D.mode); formScope = null; shown = {}; renderAll(); showIntro(); });
+			function setMode(m) { if (D.mode === m) return; endTour(true); fresh(m); formScope = null; shown = {}; bridgeKey = null; $('#repBars').removeAttribute('data-sig'); renderAll(); showIntro(); }
 			$('#wdSingle').addEventListener('click', function () { setMode('single'); });
 			$('#wdMulti').addEventListener('click', function () { setMode('multi'); });
 			$('#admSite').addEventListener('change', renderFormSite);
@@ -1113,6 +1288,7 @@
 			fresh('single');
 			renderForm(true);
 			renderAll();
+			showIntro();
 			requestAnimationFrame(frame);
 		})();
 		</script>
