@@ -1,0 +1,1120 @@
+<!DOCTYPE HTML>
+<html>
+	<head>
+		<title>Live Demo | WBOS&reg;</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content="Try WBOS: create a weighbridge job in the office, weigh it from the driver's phone, and watch the office and reports update instantly. Single site or multi-site." />
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+		<style>
+			/* Live demo. Everything runs in this page only: nothing is sent or saved.
+			   main.css forces colours on bare elements (p, li, span, h*, button, select) with !important,
+			   so inside .wd every colour, and every button/select background, is set with !important too.
+			   The three mock screens copy the real WBOS apps: office portal (navy + orange),
+			   Driver Portal (blue header, Driver Login card, ticket page), reports (blue on light). */
+			#main.wd-page.wrapper { padding: 1.2em 0 2.5em; }
+
+			.wd {
+				--stage: #141821; --stage-2: #1d222d; --stage-3: #282e3b; --stage-line: rgba(255,255,255,.08);
+				--site-blue: #2d8cff; --on-stage: #eef1f6; --on-stage-2: #a3acbb;
+				--ink: #0f172a; --ink-2: #334155; --muted: #64748b; --line: #e2e8f0; --line-2: #cbd5e1; --paper: #ffffff; --paper-2: #f6f7f9; --paper-3: #f1f5f9;
+				--adm-navy: #0f1929; --adm-brand: #c2560c; --adm-accent: #e87722; --adm-top: #eaf2ff;
+				--dp-header: #0d6efd; --dp-primary: #1b6ec2; --dp-card: #1a56a0; --dp-avatar: #4a6fa5; --dp-bg: #f5f5f5; --dp-red: #dc3545; --dp-green: #198754;
+				--rep-blue: #0b67d0; --rep-soft: #eff6ff; --rep-bg: #f7f9fc;
+				--ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fff7e6;
+				--shadow: 0 2px 4px rgba(0,0,0,.2), 0 16px 40px rgba(0,0,0,.32);
+				--f: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+				--f-dp: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+				--mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+				font-family: var(--f); font-weight: 400; font-size: 14px; line-height: 1.4; letter-spacing: normal; text-align: left;
+				color: var(--on-stage) !important;
+				background: radial-gradient(900px 420px at 10% -20%, rgba(45,140,255,.18), transparent 60%), var(--stage);
+				border-radius: 18px; box-shadow: 0 24px 70px rgba(15,23,42,.28);
+				width: min(1680px, calc(100% - 24px)); margin: 0 auto;
+				padding: 14px clamp(12px, 1.4vw, 22px) 14px;
+			}
+			.wd, .wd * { box-sizing: border-box; }
+			.wd [hidden] { display: none !important; }
+			/* neutralise the site theme inside the demo */
+			:where(.wd) :is(p, li, a, span, h1, h2, h3, h4, h5, h6, b, strong, small, label, time, em) { color: inherit !important; }
+			.wd p, .wd ul, .wd ol, .wd h1, .wd h2, .wd h3, .wd h4 { margin: 0; padding: 0; }
+			.wd h1, .wd h2, .wd h3, .wd h4 { font-weight: 700; letter-spacing: normal; line-height: 1.2; text-transform: none; font-family: inherit; }
+			.wd ul, .wd ol { list-style: none; }
+			.wd strong, .wd b { font-weight: 700; }
+			.wd label { display: grid; gap: 3px; margin: 0; font-size: .72rem; font-weight: 600; letter-spacing: normal; text-transform: none; }
+			.wd button { all: unset; box-sizing: border-box; cursor: pointer; font-family: inherit; }
+			:where(.wd) button, :where(.wd) button:hover { background-color: transparent !important; border-color: transparent !important; color: inherit !important; }
+			.wd button:disabled { cursor: not-allowed; }
+			.wd button:focus-visible, .wd select:focus-visible { outline: 2px solid var(--site-blue); outline-offset: 2px; }
+			.wd select {
+				all: unset; box-sizing: border-box; font-family: var(--f); font-size: .82rem; width: 100%; min-height: 32px; cursor: pointer;
+				color: var(--ink) !important; background-color: #fff !important; border: 1px solid var(--line-2) !important; border-radius: 7px; padding: 6px 26px 6px 9px;
+				background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.6'/%3E%3C/svg%3E");
+				background-repeat: no-repeat; background-position: right 8px center;
+				white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+			}
+			.wd option { color: var(--ink) !important; background: #fff !important; }
+			.wd .num { font-variant-numeric: tabular-nums; }
+
+			/* ---------- header rows ---------- */
+			.wd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 10px; }
+			.wd-title { display: grid; gap: 1px; margin-right: auto; }
+			.wd-title small { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--site-blue) !important; font-weight: 700; }
+			.wd-title h2 { font-size: 1.25rem; color: #fff !important; }
+			.wd-mode { display: inline-flex; background: var(--stage-2); border: 1px solid var(--stage-line); border-radius: 999px; padding: 3px; }
+			.wd .wd-mode button { padding: 7px 18px; border-radius: 999px; font-weight: 600; font-size: .86rem; color: var(--on-stage-2) !important; }
+			.wd .wd-mode button[aria-pressed="true"] { background-color: var(--site-blue) !important; color: #fff !important; box-shadow: 0 4px 14px rgba(45,140,255,.35); }
+			.wd-actions { display: flex; gap: 8px; }
+			.wd .wd-play { background-color: #fff !important; color: var(--stage) !important; padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: .86rem; white-space: nowrap; }
+			.wd .wd-play:hover { background-color: #dce8ff !important; }
+			.wd .wd-ghost { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--stage-line) !important; color: var(--on-stage) !important; font-weight: 600; font-size: .84rem; white-space: nowrap; }
+			.wd .wd-ghost:hover { border-color: var(--on-stage-2) !important; }
+
+			.wd-flow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; margin-bottom: 12px; }
+			.wd-story { display: flex; gap: 6px; counter-reset: st; }
+			.wd-story li { counter-increment: st; display: flex; align-items: center; gap: 7px; padding: 5px 11px 5px 6px; border-radius: 999px; background: var(--stage-2); border: 1px solid var(--stage-line); font-size: .76rem; color: var(--on-stage-2) !important; white-space: nowrap; transition: background .3s, border-color .3s; }
+			.wd-story li::before { content: counter(st); width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .68rem; background: var(--stage-3); color: var(--on-stage-2); }
+			.wd-story li.done { color: var(--on-stage) !important; }
+			.wd-story li.done::before { content: "\2713"; background: var(--ok); color: #fff; }
+			.wd-story li.now { border-color: var(--site-blue); background: rgba(45,140,255,.16); color: #fff !important; }
+			.wd-story li.now::before { background: var(--site-blue); color: #fff; }
+			.wd-caption { display: flex; align-items: center; gap: 9px; font-size: .92rem; color: #fff !important; min-width: 0; }
+			.wd-caption .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--site-blue); flex: none; animation: wdPulse 1.6s infinite; }
+			.wd-caption #wdCaption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+			@keyframes wdPulse { 0% { box-shadow: 0 0 0 0 rgba(45,140,255,.6); } 70% { box-shadow: 0 0 0 9px rgba(45,140,255,0); } 100% { box-shadow: 0 0 0 0 rgba(45,140,255,0); } }
+
+			/* ---------- one-screen stage ---------- */
+			.wd-stage { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, .8fr) minmax(0, .92fr); gap: 14px; height: clamp(560px, calc(100vh - 228px), 940px); }
+			.wd-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+			.wd-label { display: flex; align-items: center; gap: 7px; font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--on-stage-2) !important; font-weight: 700; flex: none; }
+			.wd-label i { font-style: normal; width: 7px; height: 7px; border-radius: 50%; }
+			.wd-win { background: var(--paper); color: var(--ink) !important; border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+			.wd-chrome { flex: none; display: flex; align-items: center; gap: 9px; padding: 6px 11px; background: #e9edf2; border-bottom: 1px solid var(--line); font-size: .72rem; color: var(--muted) !important; }
+			.wd-dots { display: flex; gap: 5px; }
+			.wd-dots span { width: 9px; height: 9px; border-radius: 50%; background: #cbd2da; }
+			.wd-live { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--ok) !important; }
+			.wd-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); animation: wdPulseG 1.8s infinite; }
+			@keyframes wdPulseG { 0% { box-shadow: 0 0 0 0 rgba(21,128,61,.5); } 70% { box-shadow: 0 0 0 7px rgba(21,128,61,0); } 100% { box-shadow: 0 0 0 0 rgba(21,128,61,0); } }
+
+			/* ---------- office portal ---------- */
+			.adm { flex: 1; min-height: 0; display: grid; grid-template-columns: 116px minmax(0, 1fr); }
+			.adm-side { background: var(--adm-navy); color: #cbd5e1 !important; padding: 12px 8px; display: flex; flex-direction: column; gap: 1px; font-size: .76rem; }
+			.adm-brand { color: #fff !important; font-weight: 800; letter-spacing: .04em; font-size: .95rem; padding: 0 8px 10px; }
+			.adm-brand small { font-weight: 500; font-size: .62rem; color: #94a3b8 !important; letter-spacing: 0; margin-left: 4px; }
+			.adm-nav { padding: 6px 8px; border-radius: 6px; }
+			.adm-nav.on { background: rgba(232,119,34,.16); color: #fff !important; box-shadow: inset 3px 0 0 var(--adm-accent); }
+			.adm-nav.off { opacity: .55; }
+			.adm-main { background: var(--paper-2); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+			.adm-top { flex: none; background: var(--adm-top); border-bottom: 1px solid var(--line); padding: 7px 12px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: .76rem; }
+			.adm-top .org { color: #0b3a7a !important; font-weight: 700; }
+			.adm-who { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+			.adm-who > span { color: var(--muted) !important; font-size: .7rem; margin-right: 2px; }
+			.wd .adm-who button { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-2) !important; background-color: #fff !important; font-size: .7rem; font-weight: 600; color: var(--ink-2) !important; white-space: nowrap; flex: none; }
+			.wd .adm-who button[aria-pressed="true"] { background-color: var(--adm-navy) !important; border-color: var(--adm-navy) !important; color: #fff !important; }
+			.adm-body { flex: 1; min-height: 0; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+			.adm-card { background: #fff; border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
+			.adm-card.grow { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+			.adm-card h4 { flex: none; font-size: .82rem; padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 8px; color: var(--ink) !important; }
+			.adm-card h4 small { font-weight: 500; color: var(--muted) !important; font-size: .7rem; }
+			.adm-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; padding: 9px 12px 11px; align-items: end; }
+			.adm-form label { color: var(--muted) !important; }
+			.wd .adm-btn { background-color: var(--adm-brand) !important; color: #fff !important; font-weight: 700; font-size: .8rem; padding: 0 12px; min-height: 32px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+			.wd .adm-btn:hover { background-color: #a8490a !important; }
+			.adm-scroll { flex: 1; min-height: 0; overflow: auto; }
+			.adm-row { display: grid; grid-template-columns: 42px minmax(90px, 1.3fr) minmax(84px, 1fr) 88px 80px 66px; column-gap: 8px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: .76rem; min-width: 500px; }
+			.adm-row.head { position: sticky; top: 0; z-index: 1; font-size: .62rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted) !important; font-weight: 700; background: var(--paper-3); }
+			.adm-row .sub { display: block; color: var(--muted) !important; font-size: .68rem; }
+			.adm-row .r { text-align: right; font-variant-numeric: tabular-nums; }
+			.adm-row .dim { color: #94a3b8 !important; }
+			.adm-row .site { color: var(--adm-brand) !important; font-weight: 700; }
+			.wd-flash { animation: wdFlash 1.6s ease-out; }
+			@keyframes wdFlash { 0% { background: #fde2c6; } 100% { background: transparent; } }
+			.chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px; font-size: .66rem; font-weight: 700; white-space: nowrap; }
+			.chip.allocated { background: var(--paper-3); color: var(--ink-2) !important; }
+			.chip.onbridge { background: var(--warn-soft); color: var(--warn) !important; }
+			.chip.onbridge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: wdBlink 1s infinite; }
+			@keyframes wdBlink { 50% { opacity: .2; } }
+			.chip.in { background: var(--rep-soft); color: var(--rep-blue) !important; }
+			.chip.complete { background: var(--ok-soft); color: var(--ok) !important; }
+			.adm-feed { padding: 6px 12px 8px; display: grid; gap: 2px; font-size: .72rem; color: var(--ink-2) !important; }
+			.adm-feed div { display: grid; grid-template-columns: 38px minmax(0,1fr); gap: 6px; }
+			.adm-feed div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+			.adm-feed time { color: var(--muted) !important; font-variant-numeric: tabular-nums; }
+			.adm-empty { padding: 12px; color: var(--muted) !important; font-size: .78rem; }
+			.wd-note { position: absolute; top: 40px; right: 10px; z-index: 5; background: var(--adm-navy); color: #fff !important; padding: 8px 12px; border-radius: 9px; font-size: .76rem; box-shadow: 0 10px 26px rgba(15,25,41,.3); max-width: 290px; animation: wdNote .3s ease-out; }
+			.wd-note b { color: var(--adm-accent) !important; }
+			@keyframes wdNote { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+			/* ---------- weighbridges ---------- */
+			.wd-bridges { flex: none; display: grid; gap: 6px; }
+			.br { background: var(--stage-2); border: 1px solid var(--stage-line); border-radius: 10px; padding: 7px 9px 6px; display: grid; gap: 4px; }
+			.br-head { display: flex; align-items: center; gap: 8px; font-size: .74rem; min-width: 0; }
+			.br-head .nm { color: #fff !important; font-weight: 700; white-space: nowrap; }
+			.br-head .st { color: var(--on-stage-2) !important; font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+			.br-ind { margin-left: auto; flex: none; background: #0b100d; color: #ff4b3a !important; font-family: var(--mono); font-weight: 600; font-size: .9rem; padding: 1px 8px; border-radius: 5px; border: 2px solid #2b3236; font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(255,75,58,.45); min-width: 78px; text-align: right; }
+			.br svg { display: block; width: 100%; height: auto; max-height: 62px; }
+			.wd.multi .br svg { max-height: 40px; }
+			.wd.multi .br { padding: 5px 9px; gap: 3px; }
+
+			/* ---------- driver chooser + demo control ---------- */
+			.wd-drivers { flex: none; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+			.wd .wd-drivers button { padding: 4px 11px; border-radius: 999px; border: 1px solid var(--stage-line) !important; color: var(--on-stage-2) !important; font-size: .76rem; font-weight: 600; display: inline-flex; gap: 5px; align-items: center; }
+			.wd .wd-drivers button small { font-weight: 500; opacity: .75; }
+			.wd .wd-drivers button[aria-pressed="true"] { background-color: var(--dp-header) !important; border-color: var(--dp-header) !important; color: #fff !important; }
+			.wd-drivers .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--adm-accent); box-shadow: 0 0 0 3px rgba(232,119,34,.3); }
+			.wd-ctl { flex: none; display: flex; align-items: center; gap: 8px; border: 1px dashed rgba(255,255,255,.22); border-radius: 10px; padding: 5px 6px 5px 10px; font-size: .7rem; color: var(--on-stage-2) !important; min-height: 38px; }
+			.wd .wd-ctl button { margin-left: auto; background-color: #ffd34d !important; color: #1b1d22 !important; font-weight: 700; font-size: .76rem; padding: 6px 12px; border-radius: 7px; white-space: nowrap; }
+			.wd .wd-ctl button:hover:not(:disabled) { background-color: #ffe285 !important; }
+			.wd .wd-ctl button:disabled { background-color: var(--stage-3) !important; color: var(--on-stage-2) !important; }
+
+			/* ---------- phone running the Driver Portal ---------- */
+			.phone { flex: 1; min-height: 0; width: 100%; max-width: 318px; max-height: 700px; margin: 0 auto; background: #0c0f14; border-radius: 34px; padding: 9px; box-shadow: var(--shadow); position: relative; display: flex; }
+			.phone::before { content: ""; position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 80px; height: 18px; border-radius: 10px; background: #0c0f14; z-index: 3; }
+			.dp { flex: 1; min-height: 0; background: var(--dp-bg); color: #212529 !important; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; position: relative; font-family: var(--f-dp); font-size: .82rem; }
+			.dp-header { flex: none; height: 74px; padding: 30px 12px 0; display: flex; align-items: center; gap: 8px; background: var(--dp-header); color: #fff !important; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+			.dp-header .t { font-weight: 700; font-size: .95rem; white-space: nowrap; }
+			.wd .dp-logout { margin-left: auto; border: 1px solid rgba(255,255,255,.8) !important; color: #fff !important; font-size: .7rem; padding: 2px 8px; border-radius: 4px; }
+			.dp-main { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; }
+			.dp-card { background: #fff; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,.08); padding: 14px; display: grid; gap: 9px; }
+			.dp-card h1 { font-size: 1.45rem; font-weight: 500; color: #212529 !important; }
+			.dp-card h4 { font-size: 1.05rem; font-weight: 500; color: #212529 !important; }
+			.dp-lbl { font-size: .74rem; color: #212529 !important; font-weight: 400; margin-bottom: 3px; display: block; }
+			.dp-input { border: 1px solid #dee2e6; border-radius: 6px; padding: 6px 9px; background: #fff; font-size: .82rem; display: flex; align-items: center; min-height: 32px; }
+			.dp-input.pw { padding-right: 0; overflow: hidden; }
+			.dp-input.pw span { flex: 1; letter-spacing: .15em; }
+			.dp-input.pw i { font-style: normal; border-left: 1px solid #6c757d; color: #6c757d !important; padding: 6px 10px; font-size: .76rem; }
+			.wd .dp-btn { display: block; width: 100%; text-align: center; padding: 7px 10px; border-radius: 6px; font-size: .84rem; background-color: var(--dp-primary) !important; border: 1px solid #1861ac !important; color: #fff !important; }
+			.wd .dp-btn:hover:not(:disabled) { background-color: #1861ac !important; }
+			.wd .dp-btn.outline { background-color: #fff !important; color: var(--dp-header) !important; border-color: var(--dp-header) !important; }
+			.wd .dp-btn.sec { background-color: #6c757d !important; border-color: #6c757d !important; width: auto; display: inline-block; font-size: .72rem; padding: 4px 8px; }
+			.wd .dp-btn.sm { width: auto; display: inline-block; font-size: .72rem; padding: 3px 9px; }
+			.wd .dp-btn.big { font-size: .95rem; padding: 10px 12px; border-radius: 8px; line-height: 1.25; }
+			.wd .dp-btn:disabled { opacity: .55; }
+			.dp-link { color: #0071c1 !important; font-size: .78rem; }
+			.dp-pcard { background: #fff; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,.08); overflow: hidden; }
+			.dp-phead { background: var(--dp-card); color: #fff !important; padding: 10px 12px 12px; }
+			.dp-phead.center { text-align: center; }
+			.wd .dp-back { color: rgba(255,255,255,.85) !important; font-size: .74rem; margin-bottom: 3px; display: inline-block; }
+			.dp-phead h2 { font-size: 1.3rem; font-weight: 700; color: #fff !important; }
+			.dp-phead p { font-size: .72rem; color: rgba(255,255,255,.78) !important; margin-top: 1px; }
+			.dp-avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--dp-avatar); color: #fff !important; display: grid; place-items: center; font-weight: 700; font-size: 1rem; margin: 0 auto 5px; }
+			.dp-pbody { padding: 11px 12px 12px; display: grid; gap: 8px; }
+			.dp-section { font-size: .62rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #888 !important; }
+			.dp-org { border: 1px solid #e4e4e4; border-radius: 7px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; }
+			.dp-org .n { font-weight: 500; font-size: .84rem; display: block; }
+			.dp-tag { display: inline-block; margin-top: 3px; font-size: .64rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--dp-green); color: var(--dp-green) !important; background: #e6f4ea; }
+			.dp-muted { color: #6c757d !important; font-size: .76rem; }
+			.dp-tablehead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+			.dp-table { border-top: 1px solid #dee2e6; }
+			.wd .dp-tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 4px; border-bottom: 1px solid #dee2e6; width: 100%; text-align: left; align-items: start; }
+			.wd .dp-tr:nth-child(odd) { background-color: rgba(0,0,0,.035) !important; }
+			.wd .dp-tr:hover { background-color: #eef4fd !important; }
+			.dp-tr.th { font-weight: 700; font-size: .76rem; padding: 6px 4px; }
+			.dp-tr .tk { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .88rem; }
+			.dp-tr .ex { display: block; font-size: .68rem; color: #6c757d !important; margin-top: 2px; }
+			.dp-tr .dt { font-size: .74rem; white-space: nowrap; }
+			.dp-badge { display: inline-block; font-size: .62rem; font-weight: 600; padding: 2px 7px; border-radius: 999px; color: #fff !important; white-space: nowrap; }
+			.dp-badge.in { background: var(--dp-header); }
+			.dp-badge.out { background: var(--dp-red); }
+			.dp-tr.new { box-shadow: inset 3px 0 0 var(--adm-accent); }
+			.dp-kv { font-size: .82rem; }
+			.dp-kv b { font-weight: 700; }
+			.dp-wb { border: 1px solid #e4e4e4; border-radius: 7px; padding: 8px; background: #fff; }
+			.dp-wb-h { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: .82rem; margin-bottom: 7px; }
+			.dp-wb-h small { font-weight: 400; color: #6c757d !important; font-size: .7rem; }
+			.dp-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--dp-green); margin-right: 3px; vertical-align: middle; }
+			.dp-deck { display: flex; align-items: center; gap: 7px; }
+			.dp-deck small { color: #6c757d !important; font-size: .7rem; }
+			.dp-weight { flex: 1; font-family: "Courier New", monospace; font-size: 1.55rem; letter-spacing: .08em; padding: 1px 7px; border-radius: 4px; background: #000; color: red !important; font-variant-numeric: tabular-nums; }
+			.dp-weight.stable { color: greenyellow !important; }
+			.dp-alert { border-radius: 6px; padding: 7px 10px; font-size: .78rem; border: 1px solid transparent; }
+			.dp-alert.warn { background: #fff3cd; border-color: #ffe69c; color: #664d03 !important; }
+			.dp-alert.ok { background: #d1e7dd; border-color: #a3cfbb; color: #0a3622 !important; }
+			.dp-alert.info { background: #cff4fc; border-color: #9eeaf9; color: #055160 !important; }
+			.dp-empty { color: #212529 !important; font-size: .8rem; padding: 6px 2px; }
+			.dp-toast { position: absolute; left: 8px; right: 8px; z-index: 4; background: #fff; border-radius: 13px; box-shadow: 0 12px 30px rgba(0,0,0,.28); padding: 9px 11px; font-size: .76rem; display: grid; gap: 2px; animation: wdNote .3s ease-out; border: 1px solid var(--line); font-family: var(--f); }
+			.dp-toast.top { top: 34px; }
+			.dp-toast.bottom { bottom: 10px; }
+			.dp-toast b { font-size: .8rem; }
+			.dp-toast .att { display: inline-flex; gap: 6px; align-items: center; margin-top: 3px; font-size: .7rem; color: var(--ink-2) !important; }
+			.dp-toast .att i { font-style: normal; background: #b91c1c; color: #fff !important; font-size: .58rem; font-weight: 700; padding: 1px 4px; border-radius: 3px; }
+
+			/* ---------- reports ---------- */
+			.rep { flex: 1; min-height: 0; background: var(--rep-bg); padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+			.rep-head { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+			.rep-head h3 { font-size: .92rem; color: var(--ink) !important; }
+			.rep-head .upd { color: var(--muted) !important; font-size: .7rem; margin-left: auto; font-variant-numeric: tabular-nums; }
+			.rep-scope { display: flex; flex-wrap: wrap; gap: 4px; }
+			.wd .rep-scope button { padding: 3px 9px; border-radius: 6px; font-size: .7rem; font-weight: 600; color: var(--ink-2) !important; border: 1px solid var(--line-2) !important; background-color: #fff !important; }
+			.wd .rep-scope button[aria-pressed="true"] { background-color: var(--rep-blue) !important; color: #fff !important; border-color: var(--rep-blue) !important; }
+			.rep-tiles { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+			.rep-tile { background: #fff; border: 1px solid #d4d8e1; border-radius: 9px; padding: 8px 11px; display: grid; gap: 1px; transition: box-shadow .4s; }
+			.rep-tile small { color: var(--muted) !important; font-size: .68rem; font-weight: 600; }
+			.rep-tile b { font-size: 1.3rem; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--ink) !important; }
+			.rep-tile.bump { box-shadow: 0 0 0 3px rgba(11,103,208,.3); }
+			.rep-card { flex: none; background: #fff; border: 1px solid #d4d8e1; border-radius: 9px; padding: 10px 11px; display: grid; gap: 7px; min-width: 0; }
+			.rep-card h4 { font-size: .76rem; color: var(--ink-2) !important; }
+			.bar { display: grid; grid-template-columns: 96px minmax(0, 1fr) 62px; gap: 7px; align-items: center; font-size: .72rem; }
+			.bar .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+			.bar .trk { height: 11px; background: var(--paper-3); border-radius: 6px; overflow: hidden; }
+			.bar .fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--rep-blue), #3d8ff0); border-radius: 6px; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+			.bar .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+			.rep-recent div { display: grid; grid-template-columns: 38px minmax(0, 1fr) 56px 66px; gap: 6px; font-size: .72rem; padding: 4px 0; border-bottom: 1px solid var(--paper-3); align-items: center; }
+			.rep-recent div:last-child { border-bottom: 0; }
+			.rep-recent .r { text-align: right; font-variant-numeric: tabular-nums; }
+			.rep-recent .c { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+			.wd-spot { animation: wdSpot 1.3s ease-out; position: relative; z-index: 2; }
+			@keyframes wdSpot { 0% { box-shadow: 0 0 0 0 rgba(255,211,77,.95); } 100% { box-shadow: 0 0 0 14px rgba(255,211,77,0); } }
+			.wd-foot { margin-top: 10px; color: var(--on-stage-2) !important; font-size: .74rem; text-align: center; }
+			.wd .wd-foot a { color: var(--site-blue) !important; border: 0; }
+
+			@media (prefers-reduced-motion: reduce) { .wd *, .wd *::before { animation: none !important; transition: none !important; } }
+			/* laptops: drop the decorative office menu, keep the screens readable on shorter displays */
+			@media (max-width: 1500px) { .adm { grid-template-columns: minmax(0, 1fr); } .adm-side { display: none; } }
+			@media (max-height: 920px) and (min-width: 1241px) {
+				.wd.multi .br svg { display: none; }
+				.wd.multi .br { padding: 5px 9px; }
+				.adm-card.feed { display: none; }
+				.wd-stage { height: clamp(520px, calc(100vh - 222px), 940px); }
+			}
+			@media (max-width: 1240px) {
+				.wd-flow { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+				.wd-stage { height: auto; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); grid-template-areas: "office site" "reports site"; }
+				.wd-col.office { grid-area: office; height: 560px; }
+				.wd-col.site { grid-area: site; height: 880px; position: sticky; top: 4.5em; }
+				.wd-col.reports { grid-area: reports; height: 420px; }
+			}
+			@media (max-width: 820px) {
+				.wd-stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "office" "site" "reports"; }
+				.wd-col.site { position: static; height: 860px; }
+				.wd-col.reports { height: auto; }
+				.wd-story { overflow-x: auto; }
+				.wd-story li:not(.now) { display: none; }
+				.wd-caption #wdCaption { white-space: normal; }
+				.adm { grid-template-columns: minmax(0, 1fr); }
+				.adm-side { display: none; }
+			}
+		</style>
+	</head>
+	<body class="is-preload">
+		<div id="page-wrapper">
+
+			<!-- Header -->
+			<header id="header">
+				<h1 id="logo">
+					<a href="index.html">
+						<img src="images/logixis.png" alt="WBOS by Logixis"
+							 style="max-width: 90px; width: 100%; height: auto; display: block; margin: 0 auto;" />
+					</a>
+				</h1>
+				<nav id="nav">
+					<ul>
+						<li><a href="index.html">Home</a></li>
+						<li><a href="UserGroups.html">User Groups</a></li>
+						<li><a href="PlatformOverview.html">Platform Overview</a></li>
+						<li><a href="Modules.html">Modules</a></li>
+						<li><a href="WhyWBOS.html">Why WBOS</a></li>
+						<li><a href="ContactUs.html">Contact Us</a></li>
+						<li><a href="#" class="button primary">Sign In</a></li>
+					</ul>
+				</nav>
+			</header>
+
+			<!-- Main -->
+			<div id="main" class="wrapper style1 wd-page">
+				<div class="wd" id="wd">
+					<div class="wd-head">
+						<div class="wd-title"><small>Live demo</small><h2>See WBOS in action</h2></div>
+						<div class="wd-mode" role="group" aria-label="Site setup">
+							<button type="button" id="wdSingle" aria-pressed="true">Single site</button>
+							<button type="button" id="wdMulti" aria-pressed="false">Multi-site</button>
+						</div>
+						<div class="wd-actions">
+							<button type="button" class="wd-play" id="wdPlay">&#9654; Play guided demo</button>
+							<button type="button" class="wd-ghost" id="wdReset">Start again</button>
+						</div>
+					</div>
+
+					<div class="wd-flow">
+						<ol class="wd-story" id="wdStory">
+							<li>Office creates a job</li>
+							<li>Driver logs in</li>
+							<li>Weigh in</li>
+							<li>Weigh out</li>
+							<li>Office and reports updated</li>
+						</ol>
+						<div class="wd-caption" aria-live="polite"><span class="pulse"></span><span id="wdCaption"></span></div>
+					</div>
+
+					<div class="wd-stage">
+						<section class="wd-col office" aria-label="Office portal">
+							<div class="wd-label"><i style="background:var(--adm-accent)"></i><span id="wdOfficeLabel">Office portal</span></div>
+							<div class="wd-win">
+								<div class="wd-chrome"><div class="wd-dots"><span></span><span></span><span></span></div><span>WBOS &middot; Office</span><span class="wd-live">Live</span></div>
+								<div class="adm">
+									<nav class="adm-side" aria-label="Office menu (demo)">
+										<div class="adm-brand">WBOS<small>Office</small></div>
+										<div class="adm-nav off">Dashboard</div>
+										<div class="adm-nav on">Transactions</div>
+										<div class="adm-nav off">Customers</div>
+										<div class="adm-nav off">Drivers</div>
+										<div class="adm-nav off">Reports</div>
+										<div class="adm-nav off">Ticket templates</div>
+										<div class="adm-nav off">Settings</div>
+									</nav>
+									<div class="adm-main">
+										<div class="adm-top" id="admTop"></div>
+										<div class="adm-body">
+											<div class="adm-card">
+												<h4>New transaction <small>Allocate a job to a driver</small></h4>
+												<form class="adm-form" id="admForm">
+													<label id="admSiteWrap">Site<select id="admSite"></select></label>
+													<label>Customer<select id="admCust"></select></label>
+													<label>Product<select id="admProd"></select></label>
+													<label>Driver<select id="admDrv"></select></label>
+													<button type="submit" class="adm-btn" id="wdCreate">+ Create transaction</button>
+												</form>
+											</div>
+											<div class="adm-card grow">
+												<h4>Today's transactions <small id="admCount"></small></h4>
+												<div class="adm-scroll" id="admList"></div>
+											</div>
+											<div class="adm-card feed">
+												<h4>Live activity</h4>
+												<div class="adm-feed" id="admFeed"></div>
+											</div>
+										</div>
+									</div>
+								</div>
+								<div id="admNote"></div>
+							</div>
+						</section>
+
+						<section class="wd-col site" aria-label="Weighbridge and Driver Portal">
+							<div class="wd-label"><i style="background:#27d36f"></i><span id="wdBridgeLabel">At the weighbridge</span></div>
+							<div class="wd-bridges" id="wdBridges"></div>
+							<div class="wd-label" style="margin-top:2px"><i style="background:var(--dp-header)"></i>Driver Portal on the driver's phone</div>
+							<div class="wd-drivers" id="wdDrivers"></div>
+							<div class="wd-ctl" id="wdCtl"></div>
+							<div class="phone"><div class="dp" id="dp"></div></div>
+						</section>
+
+						<section class="wd-col reports" aria-label="Reports">
+							<div class="wd-label"><i style="background:var(--rep-blue)"></i>Reports</div>
+							<div class="wd-win">
+								<div class="wd-chrome"><div class="wd-dots"><span></span><span></span><span></span></div><span>WBOS &middot; Reports</span><span class="wd-live">Live</span></div>
+								<div class="rep" id="rep">
+									<div class="rep-head"><h3 id="repTitle">Today</h3><span class="upd" id="repUpd"></span></div>
+									<div class="rep-scope" id="repScope"></div>
+									<div class="rep-tiles">
+										<div class="rep-tile" id="tLoads"><small>Loads completed</small><b>0</b></div>
+										<div class="rep-tile" id="tTonnes"><small>Tonnes (net)</small><b>0.00</b></div>
+										<div class="rep-tile" id="tRev"><small>Sales inc GST</small><b>$0</b></div>
+										<div class="rep-tile" id="tSite"><small>Trucks in progress</small><b>0</b></div>
+									</div>
+									<div class="rep-card"><h4 id="repBarsTitle">Tonnes by product</h4><div id="repBars" style="display:grid;gap:7px"></div></div>
+									<div class="rep-card"><h4>Latest completed tickets</h4><div class="rep-recent" id="repRecent"></div></div>
+								</div>
+							</div>
+						</section>
+					</div>
+
+					<p class="wd-foot">Runs in your browser only. Names, trucks and prices are examples and nothing is saved. <a href="ContactUs.html">Talk to us about your sites</a></p>
+				</div>
+			</div>
+
+			<!-- Footer -->
+			<footer id="footer">
+				<ul class="copyright">
+					<li>&copy; 2026 Logixis. All rights reserved</li>
+				</ul>
+			</footer>
+
+		</div>
+
+		<!-- Scripts -->
+		<script src="assets/js/jquery.min.js"></script>
+		<script src="assets/js/jquery.scrolly.min.js"></script>
+		<script src="assets/js/jquery.dropotron.min.js"></script>
+		<script src="assets/js/jquery.scrollex.min.js"></script>
+		<script src="assets/js/browser.min.js"></script>
+		<script src="assets/js/breakpoints.min.js"></script>
+		<script src="assets/js/util.js"></script>
+		<script src="assets/js/main.js"></script>
+
+		<script>
+		(function () {
+			'use strict';
+			// Self-contained simulation: state lives in this page only and is gone on refresh.
+			var $ = function (s, r) { return (r || document).querySelector(s); };
+			var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+			var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+			var ORG = 'Demo Quarries Pty Ltd';
+			var SITES = {
+				riv: { name: 'Riverside Quarry', short: 'Riverside', admin: 'Sam Taylor', products: ['20mm Aggregate', 'Road Base', 'Washed Sand'], drivers: ['alex', 'jordan'] },
+				east: { name: 'Eastport Depot', short: 'Eastport', admin: 'Priya Shah', products: ['Road Base', 'Crusher Dust', '40mm Ballast'], drivers: ['mia'] },
+				hill: { name: 'Hillview Recycling', short: 'Hillview', admin: 'Tom Walker', products: ['Mixed C&D Waste', 'Clean Fill', 'Green Waste'], drivers: ['ben'], inbound: true }
+			};
+			var DRIVERS = {
+				alex: { name: 'Alex Chen', rego: 'XQ84LM', mobile: '0491 570 156', id: 1043, email: 'alex.chen@example.com', site: 'riv' },
+				jordan: { name: 'Jordan Lee', rego: 'BT27KD', mobile: '0491 570 157', id: 1044, email: 'jordan.lee@example.com', site: 'riv' },
+				mia: { name: 'Mia Russo', rego: 'EP19RS', mobile: '0491 570 158', id: 1051, email: 'mia.russo@example.com', site: 'east' },
+				ben: { name: 'Ben Okafor', rego: 'HV55TN', mobile: '0491 570 159', id: 1062, email: 'ben.okafor@example.com', site: 'hill' }
+			};
+			var CUSTOMERS = ['Coastline Civil', 'Northbuild Homes', 'Metro Roadworks', 'Greenway Landscapes'];
+			// example prices, cents per tonne ex GST
+			var PRICE = { '20mm Aggregate': 3250, 'Road Base': 2400, 'Washed Sand': 2880, 'Crusher Dust': 2150, '40mm Ballast': 3600, 'Mixed C&D Waste': 9800, 'Clean Fill': 1200, 'Green Waste': 6500 };
+
+			var D = null;
+			var rs = 7;
+			function rnd() { rs = (rs * 16807) % 2147483647; return rs / 2147483647; }
+			function r20(a, b) { return Math.round((a + rnd() * (b - a)) / 20) * 20; }
+			function tFmt(kg) { return (kg / 1000).toFixed(2); }
+			function money(c) { return '$' + (c / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+			function pad(n) { return ('0' + n).slice(-2); }
+			function hhmm(ts) { var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+			function ddmm(ts) { var d = new Date(ts); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(-2) + ' ' + hhmm(ts); }
+			function netKg(t) { return Math.abs(t.outKg - t.inKg); }
+			function totalCents(t) { return Math.round(netKg(t) * PRICE[t.product] * 11 / 10000); }
+			function weightsFor(site) {
+				var tare = r20(14200, 17600);
+				if (SITES[site].inbound) { var load = r20(6200, 12400); return { inKg: tare + load, outKg: tare }; }
+				return { inKg: tare, outKg: tare + r20(24000, 29600) };
+			}
+			function initials(n) { return n.split(' ').map(function (p) { return p[0]; }).join(''); }
+			function first(d) { return DRIVERS[d].name.split(' ')[0]; }
+
+			/* ---------------- state ---------------- */
+			function fresh(mode) {
+				rs = 7;
+				var sites = mode === 'single' ? ['riv'] : ['riv', 'east', 'hill'];
+				D = { mode: mode, sites: sites, txns: [], nextNo: 0, admin: mode === 'single' ? 'riv' : 'all', report: 'all', sel: 'alex',
+					drivers: {}, bridges: {}, feed: [], flash: {}, last: null, note: null };
+				sites.forEach(function (s) {
+					D.bridges[s] = { txn: null, phase: 'idle', x: -20, target: -20, kg: 0, disp: 0, still: 5, gIn: 0, gOut: 0, noise: 0, noiseT: 0, motion: false };
+					SITES[s].drivers.forEach(function (d) { D.drivers[d] = { logged: false, view: 'login', job: null, site: null, unseen: 0, toast: null, alert: null }; });
+				});
+				// earlier loads today, so the office and reports open with a realistic morning already in them
+				var plan = mode === 'single' ? [['riv', 182], ['riv', 141], ['riv', 97], ['riv', 52]]
+					: [['riv', 182], ['hill', 170], ['east', 158], ['riv', 141], ['hill', 120], ['east', 104], ['riv', 97], ['hill', 75], ['east', 61], ['riv', 52]];
+				var no = 2041 - plan.length, now = Date.now();
+				plan.forEach(function (p, i) {
+					var s = p[0], drv = SITES[s].drivers[i % SITES[s].drivers.length], w = weightsFor(s);
+					D.txns.push({ no: no++, site: s, customer: CUSTOMERS[(i * 3) % CUSTOMERS.length], product: SITES[s].products[i % 3], driver: drv,
+						rego: DRIVERS[drv].rego, status: 'complete', inKg: w.inKg, outKg: w.outKg, w: w, created: now - (p[1] + 40) * 60000,
+						inAt: now - (p[1] + 25) * 60000, outAt: now - p[1] * 60000, seed: true });
+				});
+				D.nextNo = no;
+				rs = 99;
+				log(D.sites[0], 'Office portal open. ' + (mode === 'single' ? '1 site, 2 drivers.' : '3 sites, 4 drivers, 3 site admins.'));
+			}
+			function siteDrivers() { var a = []; D.sites.forEach(function (s) { a = a.concat(SITES[s].drivers); }); return a; }
+			function txn(no) { for (var i = 0; i < D.txns.length; i++) if (D.txns[i].no === no) return D.txns[i]; return null; }
+			function log(site, text) { D.feed.unshift({ at: Date.now(), site: site, text: text }); D.feed = D.feed.slice(0, 30); }
+			function flash(k) { D.flash[k] = Date.now(); }
+			function isFlash(k) { return D.flash[k] && Date.now() - D.flash[k] < 1500; }
+			function adminSees(site) { return D.admin === 'all' || D.admin === site; }
+			function noteAdmin(site, html) {
+				if (!adminSees(site)) return;
+				D.note = { html: html, until: Date.now() + 3800 };
+				setTimeout(changed, 3900);
+			}
+			function openJobs(d) {
+				var dr = D.drivers[d];
+				return D.txns.filter(function (t) { return t.driver === d && t.status !== 'complete' && (!dr.site || t.site === dr.site); }).sort(function (a, b) { return a.no - b.no; });
+			}
+
+			/* ---------------- actions ---------------- */
+			function createTxn(site, customer, product, driver) {
+				var w = weightsFor(site);
+				var t = { no: D.nextNo++, site: site, customer: customer, product: product, driver: driver, rego: DRIVERS[driver].rego,
+					status: 'allocated', inKg: null, outKg: null, w: w, created: Date.now() };
+				D.txns.push(t);
+				flash('t' + t.no); D.last = t.no;
+				log(site, 'Ticket ' + t.no + ' created for ' + DRIVERS[driver].name + ' (' + customer + ', ' + product + ')');
+				var dr = D.drivers[driver];
+				dr.unseen++;
+				if (dr.logged) toast(driver, 'top', '<b>WBOS &middot; New job</b>Ticket #' + t.no + ' &middot; ' + esc(customer) + ' &middot; ' + esc(product), 4200);
+				changed();
+				return t;
+			}
+			function login(d) {
+				var dr = D.drivers[d]; dr.logged = true; dr.view = 'orgs';
+				log(DRIVERS[d].site, DRIVERS[d].name + ' logged in to the Driver Portal');
+				changed();
+			}
+			function logout(d) { var dr = D.drivers[d]; dr.logged = false; dr.view = 'login'; dr.site = null; changed(); }
+			function openOrg(d) { var dr = D.drivers[d]; dr.view = D.mode === 'multi' ? 'site' : 'list'; if (D.mode === 'single') dr.site = 'riv'; changed(); }
+			function pickSite(d, s) { var dr = D.drivers[d]; dr.site = s; dr.view = 'list'; changed(); }
+			function openJob(d, no) { var dr = D.drivers[d]; dr.view = 'detail'; dr.job = no; dr.unseen = 0; dr.alert = null; changed(); }
+			function backToList(d) { var dr = D.drivers[d]; dr.view = 'list'; dr.alert = null; changed(); }
+			function bridgeFree(t) { var b = D.bridges[t.site]; return b.phase === 'idle' && !b.txn; }
+			function driveOn(t) {
+				var b = D.bridges[t.site];
+				if (!bridgeFree(t)) return false;
+				b.txn = t.no; b.phase = 'on'; b.x = -20; b.target = PARK; b.still = 0;
+				b.kg = t.status === 'allocated' ? t.w.inKg : t.w.outKg;
+				t.status = t.status === 'allocated' ? 'onbridge-in' : 'onbridge-out';
+				flash('t' + t.no); D.last = t.no;
+				log(t.site, DRIVERS[t.driver].name + ' (' + t.rego + ') driving onto the weighbridge');
+				changed();
+				return true;
+			}
+			function canAccept(t) { var b = D.bridges[t.site]; return b.txn === t.no && b.phase === 'settled' && !b.motion; }
+			function accept(t, tare) {
+				if (!canAccept(t)) return;
+				var b = D.bridges[t.site], now = Date.now(), d = t.driver, dr = D.drivers[d];
+				if (t.status === 'onbridge-in') {
+					t.inKg = b.disp; t.inAt = now; t.status = 'in';
+					log(t.site, 'Ticket ' + t.no + ' weighed in: ' + tFmt(t.inKg) + ' t' + (tare ? ' (stored tare updated)' : ''));
+					noteAdmin(t.site, '<b>' + esc(SITES[t.site].short) + '</b> &middot; Ticket ' + t.no + ' weighed in at ' + tFmt(t.inKg) + ' t');
+					dr.alert = { kind: 'ok', text: 'Weigh In accepted: ' + tFmt(t.inKg) + ' t. ' + (SITES[t.site].inbound ? 'Tip your load, then come back to weigh out.' : 'Load up, then come back to weigh out.') };
+				} else {
+					t.outKg = b.disp; t.outAt = now; t.status = 'complete';
+					log(t.site, 'Ticket ' + t.no + ' complete: net ' + tFmt(netKg(t)) + ' t, ' + money(totalCents(t)) + ' inc GST. Receipt emailed.');
+					noteAdmin(t.site, '<b>' + esc(SITES[t.site].short) + '</b> &middot; Ticket ' + t.no + ' complete &middot; net ' + tFmt(netKg(t)) + ' t');
+					dr.alert = { kind: 'ok', text: 'Weigh Out accepted. Ticket complete.' };
+					var done = t;
+					setTimeout(function () {
+						toast(done.driver, 'bottom', '<b>&#9993; Receipt emailed</b>Ticket #' + done.no + ' &middot; ' + esc(SITES[done.site].name) + '<br>Net ' + tFmt(netKg(done)) + ' t &middot; ' + money(totalCents(done)) + ' inc GST<span class="att"><i>PDF</i>Docket_' + done.no + '.pdf</span>', 6500);
+					}, 700);
+				}
+				flash('t' + t.no); D.last = t.no;
+				b.phase = 'off'; b.target = GONE;
+				// like the real portal, the driver goes back to the incomplete list after accepting
+				var no = t.no;
+				setTimeout(function () { if (dr.view === 'detail' && dr.job === no) { dr.view = 'list'; dr.alert = null; changed(); } }, 2200);
+				changed();
+			}
+			function toast(d, where, html, ms) {
+				var dr = D.drivers[d]; if (!dr) return;
+				var tk = { where: where, html: html, until: Date.now() + ms };
+				dr.toast = tk;
+				setTimeout(function () { if (dr.toast === tk) { dr.toast = null; changed(); } }, ms + 50);
+				changed();
+			}
+			// the truck the demo control would drive for the selected driver
+			function ctlTxn() {
+				var dr = D.drivers[D.sel];
+				if (dr.view === 'detail' && txn(dr.job) && txn(dr.job).status !== 'complete') return txn(dr.job);
+				var open = D.txns.filter(function (t) { return t.driver === D.sel && t.status !== 'complete'; }).sort(function (a, b) { return a.no - b.no; });
+				return open[0] || null;
+			}
+
+			/* ---------------- weighbridge motion ---------------- */
+			var DECK0 = 128, DECK1 = 312, PARK = 300, GONE = 560, LEN = 130, SPEED = 120;
+			function stepBridges(dt) {
+				D.sites.forEach(function (s) {
+					var b = D.bridges[s];
+					var wantIn = b.phase === 'on' && b.x - LEN < 124, wantOut = b.phase === 'off' && b.x - LEN < 330;
+					b.gIn = Math.max(0, Math.min(1, b.gIn + (wantIn ? dt : -dt) / 1.1));
+					b.gOut = Math.max(0, Math.min(1, b.gOut + (wantOut ? dt : -dt) / 1.1));
+					var moving = false;
+					if (b.phase !== 'idle') {
+						var target = b.target;
+						if (b.phase === 'on' && b.gIn < 1 && b.x <= 104) target = Math.min(target, 104);
+						if (b.phase === 'off' && b.gOut < 1 && b.x <= 300) target = Math.min(target, 300);
+						var d = target - b.x;
+						if (Math.abs(d) > 0.5) { b.x += Math.sign(d) * Math.min(Math.abs(d), SPEED * dt); moving = true; } else b.x = target;
+					}
+					var frac;
+					if (b.phase === 'on' || b.phase === 'settled') frac = (b.x - DECK0) / (PARK - DECK0);
+					else if (b.phase === 'off') frac = (DECK1 - (b.x - LEN)) / LEN;
+					else frac = 0;
+					frac = Math.max(0, Math.min(1, frac));
+					var val = Math.round(b.kg * frac / 20) * 20;
+					if (moving && val > 0) b.still = 0; else b.still += dt;
+					var wasMotion = b.motion;
+					b.motion = val > 0 && b.still < 0.9;
+					if (b.motion) {
+						b.noiseT -= dt;
+						if (b.noiseT <= 0) { b.noise = Math.round((Math.random() - 0.5) * 30) * 20; b.noiseT = 0.14; }
+						b.disp = Math.max(0, val + b.noise);
+					} else b.disp = val;
+					if (wasMotion !== b.motion) changed();
+					if (b.phase === 'on' && !moving && b.x === PARK && !b.motion) { b.phase = 'settled'; changed(); }
+					if (b.phase === 'off' && b.x >= GONE) { b.phase = 'idle'; b.txn = null; b.x = -20; b.disp = 0; changed(); }
+				});
+			}
+
+			/* ---------------- rendering ---------------- */
+			var pending = false;
+			function changed() { if (!pending) { pending = true; requestAnimationFrame(function () { pending = false; renderAll(); }); } }
+			function renderAll() { renderTop(); renderAdmin(); renderBridges(); renderDrivers(); renderCtl(); renderPhone(); renderReports(); renderStory(); }
+
+			function renderTop() {
+				$('#wdSingle').setAttribute('aria-pressed', D.mode === 'single');
+				$('#wdMulti').setAttribute('aria-pressed', D.mode === 'multi');
+				$('#wd').classList.toggle('multi', D.mode === 'multi');
+				$('#wdBridgeLabel').textContent = D.mode === 'single' ? 'At the weighbridge' : 'At the weighbridges · 3 sites';
+				$('#wdOfficeLabel').textContent = D.mode === 'single' ? 'Office portal · 1 site admin' : 'Office portal · head office + 3 site admins';
+			}
+
+			var formScope = null;
+			function fillSelect(sel, items, keep) {
+				var cur = keep ? sel.value : null;
+				sel.innerHTML = items.map(function (it) { return '<option value="' + esc(it[0]) + '">' + esc(it[1]) + '</option>'; }).join('');
+				if (cur && items.some(function (it) { return it[0] === cur; })) sel.value = cur;
+			}
+			function formSite() { return D.admin === 'all' ? $('#admSite').value : D.admin; }
+			function renderForm(force) {
+				var scope = D.mode + '|' + D.admin;
+				if (!force && scope === formScope) return;
+				formScope = scope;
+				$('#admSiteWrap').hidden = D.admin !== 'all';
+				fillSelect($('#admSite'), D.sites.map(function (s) { return [s, SITES[s].name]; }), true);
+				fillSelect($('#admCust'), CUSTOMERS.map(function (c) { return [c, c]; }), true);
+				renderFormSite();
+			}
+			function renderFormSite() {
+				var s = formSite();
+				fillSelect($('#admProd'), SITES[s].products.map(function (p) { return [p, p]; }), true);
+				fillSelect($('#admDrv'), SITES[s].drivers.map(function (d) { return [d, DRIVERS[d].name + ' · ' + DRIVERS[d].rego]; }), true);
+			}
+
+			function statusChip(t) {
+				var m = { allocated: ['allocated', 'Allocated'], 'onbridge-in': ['onbridge', 'On bridge'], 'onbridge-out': ['onbridge', 'On bridge'], 'in': ['in', 'Weighed in'], complete: ['complete', 'Complete'] }[t.status];
+				return '<span class="chip ' + m[0] + '">' + m[1] + '</span>';
+			}
+			function renderAdmin() {
+				var top = '<span class="org">' + esc(ORG) + '</span>';
+				if (D.mode === 'single') top += '<span>' + esc(SITES.riv.name) + '</span><div class="adm-who"><span>Signed in</span><b>' + esc(SITES.riv.admin) + '</b></div>';
+				else {
+					top += '<div class="adm-who"><span>View as</span><button type="button" data-admin="all" aria-pressed="' + (D.admin === 'all') + '">Head office</button>' +
+						D.sites.map(function (s) { return '<button type="button" data-admin="' + s + '" aria-pressed="' + (D.admin === s) + '" title="' + esc(SITES[s].admin) + ', site admin">' + esc(SITES[s].short) + '</button>'; }).join('') + '</div>';
+				}
+				$('#admTop').innerHTML = top;
+				renderForm(false);
+
+				var showSite = D.mode === 'multi' && D.admin === 'all';
+				var list = D.txns.filter(function (t) { return adminSees(t.site); }).slice().sort(function (a, b) {
+					if (!!a.seed !== !!b.seed) return a.seed ? 1 : -1;
+					return b.no - a.no;
+				});
+				var html = '<div class="adm-row head"><span>Ticket</span><span>Customer / product</span><span>Driver / truck</span><span class="r">Net t</span><span>Status</span><span class="r">Total</span></div>';
+				list.forEach(function (t) {
+					var done = t.status === 'complete';
+					var wts = (t.inKg == null ? '&ndash;' : tFmt(t.inKg)) + ' &rarr; ' + (t.outKg == null ? '&ndash;' : tFmt(t.outKg));
+					html += '<div class="adm-row' + (isFlash('t' + t.no) ? ' wd-flash' : '') + '" data-row="' + t.no + '">' +
+						'<span class="num"><b>' + t.no + '</b><span class="sub">' + hhmm(t.created) + '</span></span>' +
+						'<span>' + esc(t.customer) + '<span class="sub">' + esc(t.product) + '</span></span>' +
+						'<span>' + esc(DRIVERS[t.driver].name) + '<span class="sub">' + t.rego + (showSite ? ' &middot; <span class="site">' + esc(SITES[t.site].short) + '</span>' : '') + '</span></span>' +
+						'<span class="r"><b>' + (done ? tFmt(netKg(t)) : '<span class="dim">&ndash;</span>') + '</b><span class="sub">' + wts + '</span></span>' +
+						'<span>' + statusChip(t) + '</span>' +
+						'<span class="r">' + (done ? money(totalCents(t)) : '<span class="dim">&ndash;</span>') + '</span></div>';
+				});
+				$('#admList').innerHTML = list.length ? html : '<p class="adm-empty">No transactions yet.</p>';
+				var open = list.filter(function (t) { return t.status !== 'complete'; }).length;
+				$('#admCount').textContent = list.length + ' today · ' + open + ' open';
+				$('#admFeed').innerHTML = D.feed.filter(function (f) { return adminSees(f.site); }).slice(0, 3).map(function (f) {
+					return '<div><time>' + hhmm(f.at) + '</time><span>' + (showSite ? '<b>' + esc(SITES[f.site].short) + '</b> · ' : '') + esc(f.text) + '</span></div>';
+				}).join('');
+				var note = D.note && D.note.until > Date.now() ? D.note : null;
+				$('#admNote').innerHTML = note ? '<div class="wd-note">' + note.html + '</div>' : '';
+			}
+
+			var bridgeEls = {}, bridgeKey = null;
+			function bridgeSvg(s) {
+				return '<svg viewBox="0 0 440 96" role="img" aria-label="' + esc(SITES[s].name) + ' weighbridge">' +
+					'<rect x="0" y="0" width="440" height="96" fill="#20252d"/>' +
+					'<rect x="0" y="28" width="440" height="54" fill="#3c454c"/>' +
+					'<line x1="0" y1="55" x2="440" y2="55" stroke="#8f9aa1" stroke-width="1.5" stroke-dasharray="12 10"/>' +
+					'<rect x="' + DECK0 + '" y="24" width="' + (DECK1 - DECK0) + '" height="62" rx="3" fill="#6f7a81" stroke="#9aa5ab" stroke-width="1"/>' +
+					'<g data-truck style="display:none"><rect x="-' + LEN + '" y="38" width="102" height="34" rx="3" fill="#d4dee4" stroke="#0f172a" stroke-opacity=".3"/>' +
+					'<rect x="-26" y="40" width="26" height="30" rx="4" fill="#2d8cff"/><rect x="-8" y="43" width="6" height="24" rx="2" fill="#000" fill-opacity=".25"/>' +
+					'<rect x="-120" y="35" width="9" height="5" rx="1" fill="#111"/><rect x="-120" y="70" width="9" height="5" rx="1" fill="#111"/>' +
+					'<rect x="-106" y="35" width="9" height="5" rx="1" fill="#111"/><rect x="-106" y="70" width="9" height="5" rx="1" fill="#111"/>' +
+					'<rect x="-48" y="35" width="9" height="5" rx="1" fill="#111"/><rect x="-48" y="70" width="9" height="5" rx="1" fill="#111"/>' +
+					'<rect x="-18" y="35" width="7" height="5" rx="1" fill="#111"/><rect x="-18" y="70" width="7" height="5" rx="1" fill="#111"/></g>' +
+					'<g data-gin><line x1="120" y1="22" x2="120" y2="88" stroke="#f1f1ee" stroke-width="5" stroke-linecap="round"/><line x1="120" y1="22" x2="120" y2="88" stroke="#d6342b" stroke-width="5" stroke-dasharray="8 8"/></g>' +
+					'<circle cx="120" cy="22" r="4" fill="#0f172a"/>' +
+					'<g data-gout><line x1="320" y1="22" x2="320" y2="88" stroke="#f1f1ee" stroke-width="5" stroke-linecap="round"/><line x1="320" y1="22" x2="320" y2="88" stroke="#d6342b" stroke-width="5" stroke-dasharray="8 8"/></g>' +
+					'<circle cx="320" cy="22" r="4" fill="#0f172a"/>' +
+					'<rect x="60" y="2" width="18" height="23" rx="4" fill="#111"/><circle data-lr cx="69" cy="8.5" r="4" fill="#3a4247"/><circle data-lg cx="69" cy="18.5" r="4" fill="#3a4247"/>' +
+					'<rect x="362" y="2" width="18" height="23" rx="4" fill="#111"/><circle data-or cx="371" cy="8.5" r="4" fill="#3a4247"/><circle data-og cx="371" cy="18.5" r="4" fill="#3a4247"/>' +
+					'</svg>';
+			}
+			function renderBridges() {
+				var key = D.sites.join(',');
+				if (key !== bridgeKey) {
+					bridgeKey = key; bridgeEls = {};
+					$('#wdBridges').innerHTML = D.sites.map(function (s) {
+						return '<div class="br" data-site="' + s + '"><div class="br-head"><span class="nm">' + esc(D.mode === 'single' ? SITES[s].name : SITES[s].short) + '</span><span class="st" data-st></span><span class="br-ind num" data-ind>0.00 t</span></div>' + bridgeSvg(s) + '</div>';
+					}).join('');
+					D.sites.forEach(function (s) {
+						var root = $('#wdBridges [data-site="' + s + '"]');
+						bridgeEls[s] = { st: $('[data-st]', root), ind: $('[data-ind]', root), truck: $('[data-truck]', root), gin: $('[data-gin]', root), gout: $('[data-gout]', root),
+							lr: $('[data-lr]', root), lg: $('[data-lg]', root), or: $('[data-or]', root), og: $('[data-og]', root) };
+					});
+				}
+				D.sites.forEach(function (s) {
+					var b = D.bridges[s], t = b.txn ? txn(b.txn) : null, st;
+					if (b.phase === 'idle') st = 'Green light · ready';
+					else if (b.phase === 'off') st = '#' + t.no + ' accepted · exit open';
+					else if (b.phase === 'settled') st = t.rego + ' on deck · stable';
+					else st = t.rego + ' driving on';
+					bridgeEls[s].st.textContent = st;
+				});
+			}
+			function drawBridges() {
+				D.sites.forEach(function (s) {
+					var b = D.bridges[s], e = bridgeEls[s]; if (!e) return;
+					e.truck.style.display = b.phase === 'idle' ? 'none' : '';
+					e.truck.setAttribute('transform', 'translate(' + b.x.toFixed(1) + ' 0)');
+					e.gin.setAttribute('transform', 'rotate(' + (b.gIn * 90) + ' 120 22)');
+					e.gout.setAttribute('transform', 'rotate(' + (-b.gOut * 90) + ' 320 22)');
+					var green = b.phase === 'idle', out = b.phase === 'off';
+					e.lr.setAttribute('fill', green ? '#3a4247' : '#ff4b3a');
+					e.lg.setAttribute('fill', green ? '#27d36f' : '#3a4247');
+					e.or.setAttribute('fill', out ? '#3a4247' : '#ff4b3a');
+					e.og.setAttribute('fill', out ? '#27d36f' : '#3a4247');
+					var txt = tFmt(b.disp) + ' t';
+					if (e.ind.textContent !== txt) e.ind.textContent = txt;
+				});
+			}
+
+			function renderDrivers() {
+				$('#wdDrivers').innerHTML = siteDrivers().map(function (d) {
+					var dr = D.drivers[d];
+					return '<button type="button" data-drv="' + d + '" aria-pressed="' + (D.sel === d) + '">' + (dr.unseen ? '<span class="dot" title="New job"></span>' : '') +
+						esc(first(d)) + (D.mode === 'multi' ? ' <small>' + esc(SITES[DRIVERS[d].site].short) + '</small>' : '') + '</button>';
+				}).join('');
+			}
+			function renderCtl() {
+				var t = ctlTxn(), h = '<span>Demo control</span>';
+				if (!t) h += '<button type="button" disabled>No job for ' + esc(first(D.sel)) + ' yet</button>';
+				else {
+					var b = D.bridges[t.site];
+					if (b.txn === t.no && b.phase !== 'off') h += '<button type="button" disabled>' + t.rego + ' is on the weighbridge</button>';
+					else if (!bridgeFree(t)) h += '<button type="button" disabled>Weighbridge busy &middot; wait for green</button>';
+					else h += '<button type="button" data-act="drive">&#128666; Drive ' + t.rego + ' on to ' + (t.status === 'allocated' ? 'weigh in' : 'weigh out') + '</button>';
+				}
+				$('#wdCtl').innerHTML = h;
+			}
+
+			function renderPhone() {
+				var d = D.sel, info = DRIVERS[d], dr = D.drivers[d], h = '';
+				h += '<div class="dp-header"><span class="t">WBOS Driver Portal</span>' + (dr.logged ? '<button type="button" class="dp-logout" data-act="logout">Logout</button>' : '') + '</div><div class="dp-main">';
+				if (!dr.logged) {
+					h += '<div class="dp-card"><h1>Driver Login</h1>' +
+						'<div><span class="dp-lbl">Mobile / Email</span><div class="dp-input">' + info.mobile + '</div></div>' +
+						'<div><span class="dp-lbl">Password</span><div class="dp-input pw"><span>&bull;&bull;&bull;&bull;&bull;&bull;</span><i>Show</i></div></div>' +
+						'<button type="button" class="dp-btn" data-act="login">Log in</button>' +
+						'<button type="button" class="dp-btn outline" tabindex="-1">Register</button>' +
+						'<span class="dp-link">Forgot my password</span>' +
+						(dr.unseen ? '<div class="dp-alert info">' + dr.unseen + ' new job' + (dr.unseen > 1 ? 's' : '') + ' waiting for ' + esc(first(d)) + '</div>' : '') + '</div>';
+				} else if (dr.view === 'orgs' || dr.view === 'site') {
+					h += '<div class="dp-pcard"><div class="dp-phead center"><div class="dp-avatar">' + initials(info.name) + '</div><h2>' + esc(info.name) + '</h2><p>Driver ID: ' + info.id + ' &middot; ' + esc(info.email) + '</p></div>' +
+						'<div class="dp-pbody"><div class="dp-section">My Organisation</div>' +
+						'<div class="dp-org"><span><span class="n">' + esc(ORG) + '</span><span class="dp-tag">Linked</span></span><button type="button" class="dp-btn sm" data-act="org">Transactions</button></div>';
+					if (dr.view === 'site') {
+						h += '<div class="dp-wb"><div class="dp-wb-h">Which site are you at?</div><div style="display:grid;gap:6px">' +
+							D.sites.map(function (s) { return '<button type="button" class="dp-btn outline" data-site="' + s + '">' + esc(SITES[s].name) + '</button>'; }).join('') + '</div></div>';
+					}
+					h += '</div></div>';
+				} else if (dr.view === 'detail' && txn(dr.job)) {
+					h += detailView(txn(dr.job));
+				} else {
+					var jobs = openJobs(d);
+					h += '<div class="dp-card"><div class="dp-tablehead"><h4>Incomplete transactions</h4><button type="button" class="dp-btn sec" data-act="orgs">Back to Organisations</button></div>' +
+						'<span class="dp-muted">' + esc(ORG) + (dr.site ? ' &middot; ' + esc(SITES[dr.site].name) : '') + '</span>';
+					if (!jobs.length) h += '<p class="dp-empty">No incomplete transactions for this organisation.</p>';
+					else {
+						h += '<div class="dp-table"><div class="dp-tr th"><span>Ticket #</span><span>Created</span></div>';
+						jobs.forEach(function (t) {
+							var out = t.status === 'in' || t.status === 'onbridge-out';
+							h += '<button type="button" class="dp-tr' + (isFlash('t' + t.no) && t.status === 'allocated' ? ' new' : '') + '" data-job="' + t.no + '"><span><span class="tk"><b>#' + t.no + '</b><span class="dp-badge ' + (out ? 'out' : 'in') + '">' + (out ? 'Weigh Out' : 'Weigh In') + '</span></span>' +
+								'<span class="ex">Cust: ' + esc(t.customer) + ' | Prod: ' + esc(t.product) + ' | Truck: ' + t.rego + '</span></span><span class="dt">' + ddmm(t.created) + '</span></button>';
+						});
+						h += '</div>';
+					}
+					h += '</div>';
+				}
+				h += '</div>';
+				if (dr.toast && dr.toast.until > Date.now()) h += '<div class="dp-toast ' + dr.toast.where + '">' + dr.toast.html + '</div>';
+				$('#dp').innerHTML = h;
+				// on short screens keep the live weight and Accept button in view while weighing
+				var wb = $('#dp .dp-wb'), mainEl = $('#dp .dp-main');
+				if (wb && mainEl && dr.view === 'detail' && mainEl.scrollHeight > mainEl.clientHeight) mainEl.scrollTop = wb.offsetTop - 8;
+				drawPhoneWeight();
+			}
+			function detailView(t) {
+				var b = D.bridges[t.site], dr = D.drivers[t.driver], mine = b.txn === t.no && (b.phase === 'on' || b.phase === 'settled');
+				var out = t.status === 'in' || t.status === 'onbridge-out' || t.status === 'complete';
+				var h = '<div class="dp-pcard"><div class="dp-phead"><button type="button" class="dp-back" data-act="list">&larr; Back</button><h2>Ticket #' + t.no + '</h2><p>' + esc(ORG) + ' &middot; ' + esc(SITES[t.site].name) + '</p></div><div class="dp-pbody">';
+				h += '<div class="dp-kv"><b>Customer:</b> ' + esc(t.customer) + '</div><div class="dp-kv"><b>Product:</b> ' + esc(t.product) + '</div><div class="dp-kv"><b>Truck:</b> ' + t.rego + '</div>';
+				if (t.inKg != null) h += '<div class="dp-kv"><b>Weigh In:</b> ' + tFmt(t.inKg) + ' t</div>';
+				h += '<div class="dp-wb"><div class="dp-wb-h"><span>Weighbridge</span><span><span class="dp-dot"></span>Online <small>&middot; WB 1</small></span></div>' +
+					'<div class="dp-deck"><small>#1</small><span class="dp-weight" data-w>----</span></div></div>';
+				if (dr.alert) h += '<div class="dp-alert ' + dr.alert.kind + '">' + esc(dr.alert.text) + '</div>';
+				else if (!mine) h += '<p class="dp-muted">Drive onto the weighbridge when the light is green.</p>';
+				else if (!canAccept(t)) h += '<div class="dp-alert warn">&#9888;&#65039; Weighbridge in motion. Hold still&hellip;</div>';
+				else h += '<p class="dp-muted">Weight is stable. Accept it from the cab.</p>';
+				if (!dr.alert) {
+					var ok = canAccept(t) ? '' : ' disabled';
+					h += '<button type="button" class="dp-btn big" data-act="accept"' + ok + '>Accept<br>' + (out ? 'Weigh Out' : 'Weigh In') + '</button>' +
+						'<button type="button" class="dp-btn outline big" data-act="accept-tare"' + ok + '>Complete + Update<br>My Stored Tare</button>';
+				}
+				h += '</div></div>';
+				return h;
+			}
+			function drawPhoneWeight() {
+				var w = $('#dp [data-w]'); if (!w) return;
+				var dr = D.drivers[D.sel], t = dr.view === 'detail' ? txn(dr.job) : null, b = t ? D.bridges[t.site] : null;
+				var linked = t && b.txn === t.no && (b.phase === 'on' || b.phase === 'settled');
+				var text = linked ? tFmt(b.disp) + ' t' : '----';
+				if (w.textContent !== text) w.textContent = text;
+				w.classList.toggle('stable', !!(linked && !b.motion && b.phase === 'settled'));
+			}
+
+			var shown = {};
+			function tween(el, key, to, fmt) {
+				var from = shown[key] == null ? to : shown[key];
+				shown[key] = to;
+				if (from === to || reduceMotion) { el.textContent = fmt(to); return; }
+				var t0 = performance.now(), dur = 700;
+				(function f(now) {
+					var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+					el.textContent = fmt(from + (to - from) * e);
+					if (p < 1) requestAnimationFrame(f);
+				})(t0);
+				var tile = el.parentNode; tile.classList.add('bump'); setTimeout(function () { tile.classList.remove('bump'); }, 900);
+			}
+			function renderReports() {
+				var scope = D.mode === 'single' ? 'riv' : D.report;
+				$('#repScope').hidden = D.mode === 'single';
+				$('#repScope').innerHTML = D.mode === 'single' ? '' :
+					'<button type="button" data-rep="all" aria-pressed="' + (scope === 'all') + '">All sites</button>' +
+					D.sites.map(function (s) { return '<button type="button" data-rep="' + s + '" aria-pressed="' + (scope === s) + '">' + esc(SITES[s].short) + '</button>'; }).join('');
+				$('#repTitle').textContent = 'Today · ' + (scope === 'all' ? ORG : SITES[scope].name);
+				var inScope = D.txns.filter(function (t) { return scope === 'all' || t.site === scope; });
+				var done = inScope.filter(function (t) { return t.status === 'complete'; });
+				var kg = done.reduce(function (a, t) { return a + netKg(t); }, 0);
+				var cents = done.reduce(function (a, t) { return a + totalCents(t); }, 0);
+				var active = inScope.filter(function (t) { return t.status !== 'complete' && t.status !== 'allocated'; }).length;
+				tween($('#tLoads b'), 'loads' + scope, done.length, function (v) { return Math.round(v); });
+				tween($('#tTonnes b'), 'kg' + scope, kg, function (v) { return tFmt(Math.round(v / 10) * 10); });
+				tween($('#tRev b'), 'c' + scope, cents, function (v) { return '$' + Math.round(v / 100).toLocaleString('en-AU'); });
+				tween($('#tSite b'), 'a' + scope, active, function (v) { return Math.round(v); });
+				var bySite = D.mode === 'multi' && scope === 'all';
+				$('#repBarsTitle').textContent = bySite ? 'Tonnes by site' : 'Tonnes by product';
+				var groups = {};
+				(bySite ? D.sites.map(function (s) { return SITES[s].short; }) : SITES[scope].products).forEach(function (g) { groups[g] = 0; });
+				done.forEach(function (t) { var g = bySite ? SITES[t.site].short : t.product; groups[g] = (groups[g] || 0) + netKg(t); });
+				var keys = Object.keys(groups), max = Math.max.apply(null, keys.map(function (k) { return groups[k]; }).concat([1]));
+				var host = $('#repBars'), sig = (bySite ? 'site|' : 'prod|') + scope;
+				if (host.getAttribute('data-sig') !== sig) {
+					host.setAttribute('data-sig', sig);
+					host.innerHTML = keys.map(function (k, i) { return '<div class="bar" data-i="' + i + '"><span class="lbl">' + esc(k) + '</span><span class="trk"><span class="fill"></span></span><span class="val num"></span></div>'; }).join('');
+				}
+				keys.forEach(function (k, i) {
+					var row = host.querySelector('[data-i="' + i + '"]'); if (!row) return;
+					var w = (groups[k] / max * 100).toFixed(1) + '%', fill = row.querySelector('.fill');
+					if (fill.style.width !== w) requestAnimationFrame(function () { fill.style.width = w; });
+					row.querySelector('.val').textContent = tFmt(groups[k]) + ' t';
+				});
+				$('#repRecent').innerHTML = done.slice().sort(function (a, b) { return b.outAt - a.outAt; }).slice(0, 5).map(function (t) {
+					return '<div class="' + (isFlash('t' + t.no) ? 'wd-flash' : '') + '"><span class="num"><b>' + t.no + '</b></span><span class="c">' + esc(t.customer) + (D.mode === 'multi' ? ' · ' + esc(SITES[t.site].short) : '') + '</span><span class="r">' + tFmt(netKg(t)) + ' t</span><span class="r">' + money(totalCents(t)) + '</span></div>';
+				}).join('') || '<p class="adm-empty">No completed tickets yet.</p>';
+				var last = D.txns.reduce(function (a, t) { return Math.max(a, t.outAt || 0, t.inAt || 0, t.created || 0); }, 0);
+				$('#repUpd').textContent = 'Updated ' + new Date(last).toTimeString().slice(0, 8);
+			}
+
+			var manualCaption = false;
+			function setCaption(text) { var el = $('#wdCaption'); if (el.textContent !== text) el.textContent = text; }
+			function renderStory() {
+				var t = D.last ? txn(D.last) : null, step = 0;
+				if (t) {
+					step = 1;
+					if (D.drivers[t.driver].logged) step = 2;
+					if (t.inKg != null) step = 3;
+					if (t.status === 'complete') step = 5;
+				}
+				var lis = document.querySelectorAll('#wdStory li');
+				for (var i = 0; i < lis.length; i++) {
+					lis[i].classList.toggle('done', i < step);
+					lis[i].classList.toggle('now', i === step && step < 5);
+				}
+				if (playing || manualCaption) return;
+				var c, who = t ? first(t.driver) : '', dr = t ? D.drivers[t.driver] : null;
+				if (!t) c = 'Create a job in the office portal, or press Play guided demo.';
+				else if (step === 1) c = 'Ticket ' + t.no + ' is waiting on ' + who + '’s phone. Pick ' + who + ' and log in.';
+				else if (step === 5) c = 'Ticket ' + t.no + ' is complete. The office and reports updated instantly. Try two jobs at once.';
+				else if (t.status === 'onbridge-in' || t.status === 'onbridge-out') c = canAccept(t) ? 'Weight is stable. Accept it on the phone.' : 'The truck is on the deck. The weight goes live on the phone.';
+				else if (dr.view !== 'detail') c = 'Open ticket #' + t.no + ' on the phone, then use the yellow demo control to drive on.';
+				else c = 'Use the yellow demo control to drive ' + t.rego + ' onto the weighbridge.';
+				setCaption(c);
+			}
+
+			/* ---------------- main loop ---------------- */
+			var lastT = performance.now();
+			function frame(now) {
+				var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+				stepBridges(dt);
+				drawBridges();
+				drawPhoneWeight();
+				requestAnimationFrame(frame);
+			}
+
+			/* ---------------- guided demo ---------------- */
+			var playing = null;
+			function spot(sel) { var el = typeof sel === 'string' ? $(sel) : sel; if (!el) return; el.classList.remove('wd-spot'); void el.offsetWidth; el.classList.add('wd-spot'); setTimeout(function () { el.classList.remove('wd-spot'); }, 1300); }
+			function stopPlay(msg) {
+				if (!playing) return;
+				playing.stop = true; playing = null;
+				$('#wdPlay').innerHTML = '&#9654; Play guided demo';
+				if (msg) { manualCaption = true; setCaption(msg); setTimeout(function () { manualCaption = false; changed(); }, 4000); }
+			}
+			function bringIntoView() {
+				var wd = $('#wd'), hdr = $('#header'), off = hdr ? hdr.getBoundingClientRect().height : 0;
+				var top = wd.getBoundingClientRect().top + window.pageYOffset - off - 8;
+				if (Math.abs(window.pageYOffset - top) > 30) window.scrollTo({ top: top, behavior: reduceMotion ? 'auto' : 'smooth' });
+			}
+			function flow(tok, site, driver, customer, product, prefix) {
+				var wait = function (ms) { return new Promise(function (res, rej) { setTimeout(function () { tok.stop ? rej('stop') : res(); }, reduceMotion ? ms * 0.6 : ms); }); };
+				var until = function (cond) { return new Promise(function (res, rej) { (function poll() { if (tok.stop) return rej('stop'); if (cond()) return res(); setTimeout(poll, 120); })(); }); };
+				var say = function (s) { setCaption(prefix + s); };
+				var name = first(driver), t, dr = D.drivers[driver];
+				var sel = function () { if (D.sel !== driver) { D.sel = driver; renderAll(); } };
+				var weigh = function (label) {
+					return wait(300).then(function () {
+						sel(); if (dr.view !== 'detail' || dr.job !== t.no) openJob(driver, t.no);
+						say(name + ' opens ticket #' + t.no + '.'); return wait(1100);
+					}).then(function () {
+						return until(function () { return bridgeFree(t); });
+					}).then(function () {
+						sel(); say(name + ' drives onto the weighbridge. The phone shows the live weight.'); spot('#wdCtl button');
+						return wait(900);
+					}).then(function () {
+						driveOn(t); return until(function () { return canAccept(t); });
+					}).then(function () {
+						sel(); say('Stable. ' + name + ' taps Accept ' + label + ' without leaving the cab.');
+						spot('#dp [data-act="accept"]'); return wait(1300);
+					}).then(function () { accept(t); });
+				};
+				return wait(200).then(function () {
+					say('The office creates a job for ' + DRIVERS[driver].name + '.');
+					if (D.admin !== 'all' && D.admin !== site) { D.admin = 'all'; changed(); }
+					renderForm(true);
+					if (D.admin === 'all') { $('#admSite').value = site; renderFormSite(); }
+					$('#admCust').value = customer; $('#admProd').value = product; $('#admDrv').value = driver;
+					spot('#wdCreate');
+					return wait(1500);
+				}).then(function () {
+					t = createTxn(site, customer, product, driver);
+					spot($('#admList [data-row="' + t.no + '"]'));
+					return wait(1400);
+				}).then(function () {
+					sel(); say('The job is waiting in the Driver Portal. ' + name + ' logs in.');
+					spot('#dp [data-act="login"]'); return wait(1500);
+				}).then(function () {
+					sel(); if (!dr.logged) login(driver); return wait(1000);
+				}).then(function () {
+					sel(); spot('#dp [data-act="org"]'); return wait(900);
+				}).then(function () {
+					sel(); openOrg(driver);
+					if (D.mode === 'multi') { say(name + ' picks the site.'); return wait(1000).then(function () { sel(); pickSite(driver, site); return wait(900); }); }
+					return wait(900);
+				}).then(function () {
+					return weigh('Weigh In');
+				}).then(function () {
+					say('Weigh in saved. The office sees it the same second.');
+					spot($('#admList [data-row="' + t.no + '"]'));
+					return wait(2600);
+				}).then(function () {
+					say(SITES[site].inbound ? name + ' tips the load and comes back to weigh out.' : name + ' loads up and comes back to weigh out.');
+					return weigh('Weigh Out');
+				}).then(function () {
+					say('Ticket complete. Receipt emailed, office and reports updated instantly.');
+					spot($('#admList [data-row="' + t.no + '"]')); spot('#rep');
+					return wait(3500);
+				});
+			}
+			function play() {
+				if (playing) { stopPlay('Demo paused. Carry on from here.'); return; }
+				var tok = { stop: false }; playing = tok; manualCaption = false;
+				$('#wdPlay').innerHTML = '&#10073;&#10073; Pause demo';
+				bringIntoView();
+				if (D.txns.some(function (t) { return !t.seed; }) || siteDrivers().some(function (d) { return D.drivers[d].logged; })) { fresh(D.mode); formScope = null; shown = {}; renderAll(); }
+				var p;
+				if (D.mode === 'single') p = flow(tok, 'riv', 'alex', 'Coastline Civil', '20mm Aggregate', '');
+				else {
+					D.admin = 'all'; D.report = 'all'; changed();
+					p = Promise.all([
+						flow(tok, 'riv', 'alex', 'Coastline Civil', '20mm Aggregate', 'Riverside: '),
+						new Promise(function (r) { setTimeout(r, 6500); }).then(function () { if (tok.stop) throw 'stop'; return flow(tok, 'east', 'mia', 'Metro Roadworks', 'Road Base', 'Eastport: '); })
+					]);
+				}
+				p.then(function () {
+					if (playing !== tok) return;
+					playing = null; $('#wdPlay').innerHTML = '&#9654; Play again';
+					manualCaption = true;
+					setCaption(D.mode === 'single' ? 'Your turn: create two jobs and follow both through.' : 'Head office saw both sites live. Your turn: switch admins and create jobs at different sites.');
+					setTimeout(function () { manualCaption = false; }, 9000);
+				}).catch(function () { });
+			}
+
+			/* ---------------- events ---------------- */
+			$('#wd').addEventListener('pointerdown', function (e) {
+				if (playing && e.isTrusted && !e.target.closest('#wdPlay')) stopPlay('You have taken over. Carry on from here.');
+			}, true);
+			$('#wdPlay').addEventListener('click', play);
+			$('#wdReset').addEventListener('click', function () { stopPlay(); fresh(D.mode); formScope = null; shown = {}; renderAll(); });
+			function setMode(m) { if (D.mode === m) return; stopPlay(); fresh(m); formScope = null; shown = {}; bridgeKey = null; $('#repBars').removeAttribute('data-sig'); renderAll(); }
+			$('#wdSingle').addEventListener('click', function () { setMode('single'); });
+			$('#wdMulti').addEventListener('click', function () { setMode('multi'); });
+			$('#admSite').addEventListener('change', renderFormSite);
+			$('#admForm').addEventListener('submit', function (e) {
+				e.preventDefault();
+				var s = formSite(), drv = $('#admDrv').value;
+				createTxn(s, $('#admCust').value, $('#admProd').value, drv);
+				// move the form on so a second job differs from the first
+				var ci = CUSTOMERS.indexOf($('#admCust').value); $('#admCust').value = CUSTOMERS[(ci + 1) % CUSTOMERS.length];
+				var ds = SITES[s].drivers, di = ds.indexOf(drv); $('#admDrv').value = ds[(di + 1) % ds.length];
+				var ps = SITES[s].products, pi = ps.indexOf($('#admProd').value); $('#admProd').value = ps[(pi + 1) % ps.length];
+			});
+			$('#admTop').addEventListener('click', function (e) {
+				var b = e.target.closest('[data-admin]'); if (!b) return;
+				D.admin = b.getAttribute('data-admin');
+				if (D.mode === 'multi') D.report = D.admin;
+				changed();
+			});
+			$('#repScope').addEventListener('click', function (e) { var b = e.target.closest('[data-rep]'); if (!b) return; D.report = b.getAttribute('data-rep'); changed(); });
+			$('#wdDrivers').addEventListener('click', function (e) { var b = e.target.closest('[data-drv]'); if (!b) return; D.sel = b.getAttribute('data-drv'); changed(); });
+			$('#wdCtl').addEventListener('click', function (e) {
+				var b = e.target.closest('[data-act="drive"]'); if (!b || b.disabled) return;
+				var t = ctlTxn(); if (!t) return;
+				var dr = D.drivers[D.sel];
+				if (dr.logged && (dr.view !== 'detail' || dr.job !== t.no) && (!dr.site || dr.site === t.site)) openJob(D.sel, t.no);
+				driveOn(t);
+			});
+			$('#dp').addEventListener('click', function (e) {
+				var j = e.target.closest('[data-job]');
+				if (j) { openJob(D.sel, +j.getAttribute('data-job')); return; }
+				var s = e.target.closest('[data-site]');
+				if (s) { pickSite(D.sel, s.getAttribute('data-site')); return; }
+				var a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
+				var act = a.getAttribute('data-act'), dr = D.drivers[D.sel], t = dr.job ? txn(dr.job) : null;
+				if (act === 'login') login(D.sel);
+				else if (act === 'logout') logout(D.sel);
+				else if (act === 'org') openOrg(D.sel);
+				else if (act === 'orgs') { dr.view = 'orgs'; changed(); }
+				else if (act === 'list') backToList(D.sel);
+				else if (act === 'accept' && t) accept(t, false);
+				else if (act === 'accept-tare' && t) accept(t, true);
+			});
+
+			fresh('single');
+			renderForm(true);
+			renderAll();
+			requestAnimationFrame(frame);
+		})();
+		</script>
+	</body>
+</html>
