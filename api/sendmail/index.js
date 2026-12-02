@@ -68,7 +68,7 @@ module.exports = async function (context, req) {
             html: `
                 <div style="font-family:Arial,sans-serif; max-width:600px; margin:0 auto;">
                     <h2 style="color:#2c3e50;">Thank you for subscribing!</h2>
-                    <p>You're now signed up to receive updates from WBOS&reg; by Logixis.</p>
+                    <p>You're now signed up to receive updates from WBOS<sup style="font-size:0.6em;line-height:0;">&reg;</sup> by Logixis.</p>
                     <p>We'll keep you informed as we roll out new modules, compliance features and platform upgrades.</p>
                     <p style="margin-top:24px;">If you have any questions in the meantime, feel free to <a href="https://www.logixis.com.au/ContactUs.html">contact us</a>.</p>
                     <p style="margin-top:32px; font-size:12px; color:#888;">

@@ -4715,3 +4715,12 @@ table.feature-matrix {
 	}
 
 
+
+/* Registered trade mark: small superscript after WBOS */
+sup.reg {
+	font-size: 0.5em;
+	vertical-align: super;
+	line-height: 0;
+	margin-left: 0.05em;
+	font-weight: inherit;
+}
